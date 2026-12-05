@@ -1,0 +1,25 @@
+[
+  {"id": "demo", "label": "Demo mode (offline, free)", "provider": "demo", "model": "demo",
+   "cost": "free", "note": "Sample questions and scoring, for testing screens without using credits"},
+
+  {"id": "openai-sol", "label": "GPT-6.2 Sol", "provider": "openai", "model": "gpt-6.2-sol",
+   "cost": "low", "note": "Recommended for your OpenAI credit"},
+  {"id": "openai-astra", "label": "GPT-6.2 Astra", "provider": "openai", "model": "gpt-6.2-astra",
+   "cost": "high", "note": "About 4x the price of Sol"},
+
+  {"id": "gemini-argon", "label": "Gemini 4 Argon", "provider": "gemini", "model": "gemini-4-argon",
+   "cost": "medium", "note": "Google AI Studio key"},
+
+  {"id": "groq-llama", "label": "Llama 3.3 70B (Groq)", "provider": "groq", "model": "llama-3.3-70b-versatile",
+   "cost": "free tier", "note": "Groq key, free tier with rate limits"},
+
+  {"id": "anthropic-haiku", "label": "Claude Haiku 5.5", "provider": "anthropic", "model": "claude-haiku-5-5",
+   "cost": "low", "note": "Anthropic key"},
+  {"id": "anthropic-sonnet", "label": "Claude Sonnet 5.5", "provider": "anthropic", "model": "claude-sonnet-5-5",
+   "cost": "medium", "note": "Anthropic key"},
+  {"id": "anthropic-opus", "label": "Claude Opus 5.5", "provider": "anthropic", "model": "claude-opus-5-5",
+   "cost": "high", "note": "Anthropic key"},
+
+  {"id": "ollama-llama", "label": "Llama 3.2 (local, Ollama)", "provider": "ollama", "model": "llama3.2",
+   "cost": "free", "note": "Runs on your laptop; install Ollama and run: ollama pull llama3.2"}
+]
