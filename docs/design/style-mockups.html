@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interview Coach: style options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=Public+Sans:wght@400;500;600&family=Caveat:wght@500;700&family=Baloo+2:wght@500;600;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #E7E8EC; color: #1C1E24; font-family: system-ui, 'Segoe UI', sans-serif; line-height: 1.5; }
+.page { max-width: 1240px; margin: 0 auto; padding: 32px 20px 64px; }
+.page > h1 { font-size: 26px; margin: 0 0 4px; }
+.page > p { color: #545866; margin: 0 0 32px; max-width: 70ch; }
+.style { margin-bottom: 48px; }
+.style h2 { font-size: 20px; margin: 0; }
+.style > p { color: #545866; margin: 2px 0 14px; max-width: 70ch; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 540px), 1fr)); gap: 16px; }
+.mode-label { font-size: 13px; color: #545866; margin: 0 0 6px; }
+.frame { border-radius: 14px; overflow: hidden; height: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .sA .wave span.live { animation: pulse 1.2s ease-in-out infinite alternate; }
+  @keyframes pulse { to { transform: scaleY(0.55); } }
+}
+
+/* ---------- A. Rehearsal studio ---------- */
+.sA.light { --bg:#EEF1F6; --surface:#FFFFFF; --ink:#16203A; --muted:#5A6684; --line:#D5DBE7; --signal:#B26A00; --clip:#C23A3F; --ok:#1F8A4C; --idle:#CBD3E2; }
+.sA.dark  { --bg:#121B30; --surface:#1A2541; --ink:#E6EBF5; --muted:#8D99B8; --line:#2A3757; --signal:#FFC24B; --clip:#FF6B6F; --ok:#4ADE80; --idle:#2C3B5E; }
+.sA { background: var(--bg); color: var(--ink); font-family: 'Archivo', sans-serif; padding: 22px 24px 24px; }
+.sA .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+.sA .brand { font-weight: 700; font-stretch: 112%; letter-spacing: -0.01em; }
+.sA .rec { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--signal); font-weight: 600; }
+.sA .rec i { width: 9px; height: 9px; border-radius: 50%; background: var(--clip); }
+.sA .meta { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.sA .q { font-size: 27px; font-weight: 600; font-stretch: 75%; line-height: 1.12; letter-spacing: -0.01em; max-width: 24ch; margin: 0 0 20px; }
+.sA .wave { display: flex; align-items: center; gap: 3px; height: 46px; margin-bottom: 22px; }
+.sA .wave span { flex: 1; max-width: 6px; border-radius: 2px; background: var(--idle); }
+.sA .wave span.live { background: var(--signal); }
+.sA .panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 20px; border-top: 1px solid var(--line); padding-top: 16px; }
+.sA .label { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.sA .meter { display: grid; grid-template-columns: 76px 1fr 26px; align-items: center; gap: 10px; margin: 7px 0; font-size: 13px; }
+.sA .segs { display: flex; gap: 2px; }
+.sA .segs b { flex: 1; height: 9px; border-radius: 1px; background: var(--idle); }
+.sA .segs b.on.ok { background: var(--ok); }
+.sA .segs b.on.mid { background: var(--signal); }
+.sA .segs b.on.bad { background: var(--clip); }
+.sA .num { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sA .big { font-size: 34px; font-weight: 700; font-stretch: 80%; color: var(--signal); line-height: 1; }
+.sA .big small { font-size: 14px; font-weight: 400; font-stretch: 100%; color: var(--muted); }
+.sA .note { font-size: 13px; margin-top: 8px; }
+.sA .note em { color: var(--clip); font-style: normal; font-weight: 600; }
+
+/* ---------- B. Coach's notes ---------- */
+.sB.light { --bg:#F4F7F5; --surface:#FFFFFF; --ink:#1B2420; --muted:#5C6B64; --line:#D9E2DD; --praise:#1E6B52; --pen:#C33B33; --hl:#FFE27A; --hl-ink:#1B2420; }
+.sB.dark  { --bg:#14211C; --surface:#1C2C26; --ink:#E9F1EC; --muted:#9DB1A7; --line:#2C3F37; --praise:#6FD3A8; --pen:#FF8B7E; --hl:rgba(242,212,92,.32); --hl-ink:#FFF6CF; }
+.sB { background: var(--bg); color: var(--ink); font-family: 'Public Sans', sans-serif; padding: 22px 24px 24px; }
+.sB .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+.sB .brand { font-weight: 600; color: var(--praise); }
+.sB .meta { font-size: 13px; color: var(--muted); }
+.sB .q { font-size: 21px; font-weight: 600; line-height: 1.3; max-width: 32ch; margin: 0 0 16px; }
+.sB .sheet { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 16px; }
+.sB .answer { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; font-size: 15px; line-height: 1.8; }
+.sB mark { background: var(--hl); color: var(--hl-ink); padding: 1px 3px; border-radius: 2px; }
+.sB s { color: var(--pen); text-decoration-thickness: 2px; }
+.sB u { text-decoration-color: var(--praise); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.sB .margin { font-family: 'Caveat', cursive; font-size: 20px; line-height: 1.15; color: var(--pen); display: grid; align-content: start; gap: 14px; padding-top: 10px; }
+.sB .margin .good { color: var(--praise); }
+.sB .result { display: flex; align-items: center; gap: 18px; margin-top: 18px; flex-wrap: wrap; }
+.sB .circle { font-family: 'Caveat', cursive; font-weight: 700; font-size: 40px; color: var(--praise); border: 2.5px solid var(--praise); border-radius: 50% 46% 52% 48%; width: 72px; height: 68px; display: grid; place-items: center; transform: rotate(-4deg); }
+.sB .fix { font-size: 14px; line-height: 1.6; }
+.sB .fix strong { font-weight: 600; }
+.sB .fix span { color: var(--muted); }
+
+/* ---------- C. Friendly interviewer ---------- */
+.sC.light { --bg:#F1F2FF; --bubble:#FFFFFF; --mine:#5163F5; --mine-ink:#FFFFFF; --ink:#1D1F3A; --muted:#646996; --face:#5163F5; --mouth:#FFB38A; --track:#E4E6FF; --good:#0F7A57; --good-bg:#DDF6EC; --imp:#8A3D12; --imp-bg:#FFE6D8; --ring:#2FB386; }
+.sC.dark  { --bg:#15172F; --bubble:#232750; --mine:#6C7BFF; --mine-ink:#0E1030; --ink:#ECEEFF; --muted:#A3A8D6; --face:#6C7BFF; --mouth:#FFB892; --track:#2E3366; --good:#7BE0B7; --good-bg:#1C3D37; --imp:#FFB892; --imp-bg:#45291F; --ring:#5FD9A9; }
+.sC { background: var(--bg); color: var(--ink); font-family: 'Figtree', sans-serif; padding: 22px 24px 24px; }
+.sC .row { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+.sC .avatar { flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--face); position: relative; }
+.sC .avatar::before, .sC .avatar::after { content: ''; position: absolute; top: 16px; width: 6px; height: 6px; border-radius: 50%; background: #fff; }
+.sC .avatar::before { left: 13px; } .sC .avatar::after { right: 13px; }
+.sC .avatar i { position: absolute; bottom: 12px; left: 17px; width: 14px; height: 7px; border-radius: 0 0 8px 8px; background: var(--mouth); }
+.sC .them { background: var(--bubble); border-radius: 4px 18px 18px 18px; padding: 12px 16px; max-width: 430px; }
+.sC .them p { font-family: 'Baloo 2', sans-serif; font-weight: 600; font-size: 18px; line-height: 1.3; margin: 0; }
+.sC .them small { display: block; font-size: 13px; color: var(--muted); margin-top: 4px; }
+.sC .you { display: flex; justify-content: flex-end; margin-bottom: 14px; }
+.sC .you p { background: var(--mine); color: var(--mine-ink); border-radius: 18px 4px 18px 18px; padding: 12px 16px; max-width: 410px; margin: 0; font-size: 15px; line-height: 1.5; }
+.sC .card { background: var(--bubble); border-radius: 18px; padding: 14px 16px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.sC .ring { width: 66px; height: 66px; border-radius: 50%; background: conic-gradient(var(--ring) 0 68%, var(--track) 68% 100%); display: grid; place-items: center; }
+.sC .ring span { width: 52px; height: 52px; border-radius: 50%; background: var(--bubble); display: grid; place-items: center; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 19px; }
+.sC .verdict { flex: 1; min-width: 190px; }
+.sC .verdict p { font-family: 'Baloo 2', sans-serif; font-weight: 600; font-size: 17px; margin: 0; }
+.sC .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.sC .tags span { border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 500; }
+.sC .tags .g { background: var(--good-bg); color: var(--good); }
+.sC .tags .i { background: var(--imp-bg); color: var(--imp); }
+</style>
+</head>
+<body>
+<main class="page">
+  <h1>Interview Coach: style options</h1>
+  <p>Each style shows the same moment, one question and its feedback, in light mode and dark mode. The real app follows your system setting and has a switch in the header.</p>
+
+  <section class="style">
+    <h2>A. Rehearsal studio</h2>
+    <p>Practising is a take in a recording booth. Scores are level meters, problems show in red like an audio clip.</p>
+    <div class="pair" data-style="A"></div>
+  </section>
+
+  <section class="style">
+    <h2>B. Coach's notes</h2>
+    <p>Your answer comes back marked up by a coach. Light mode is a notebook page, dark mode is a chalkboard.</p>
+    <div class="pair" data-style="B"></div>
+  </section>
+
+  <section class="style">
+    <h2>C. Friendly interviewer</h2>
+    <p>A calm chat with a cartoon interviewer, to take the fear out. The avatar becomes the talking interviewer in mock interview mode.</p>
+    <div class="pair" data-style="C"></div>
+  </section>
+</main>
+
+<script>
+const wave = Array.from({ length: 64 }, (_, i) => {
+  const h = 10 + Math.round(Math.abs(Math.sin(i * 0.7) * 26 + Math.cos(i * 0.31) * 8))
+  return `<span class="${i < 44 ? 'live' : ''}" style="height:${h}px;animation-delay:${(i % 7) * 0.09}s"></span>`
+}).join('')
+
+const meter = (name, score, tone) =>
+  `<div class="meter"><span>${name}</span><span class="segs">${
+    Array.from({ length: 10 }, (_, i) => `<b class="${i < score ? 'on ' + tone : ''}"></b>`).join('')
+  }</span><span class="num">${score}</span></div>`
+
+const templates = {
+  A: () => `
+    <div class="top"><span class="brand">Rehearse</span><span class="rec"><i></i>Recording 01:12</span></div>
+    <div class="meta">Question 3 of 5, technical round, Google style</div>
+    <p class="q">How would you design a URL shortener that handles a billion links?</p>
+    <div class="wave" aria-hidden="true">${wave}</div>
+    <div class="panel">
+      <div><div class="label">Answer levels</div>
+        ${meter('Relevance', 8, 'ok')}${meter('Depth', 6, 'mid')}${meter('Clarity', 4, 'bad')}
+      </div>
+      <div><div class="label">Voice</div>
+        <div class="big">142 <small>words per minute</small></div>
+        <div class="note"><em>7 filler words</em> and 2 long pauses</div>
+      </div>
+    </div>`,
+  B: () => `
+    <div class="top"><span class="brand">Interview Coach</span><span class="meta">Behavioural round, Amazon style</span></div>
+    <p class="q">Tell me about a time you disagreed with a teammate.</p>
+    <div class="sheet">
+      <div class="answer">In my second year project, <mark>my teammate wanted Firebase but I suggested PostgreSQL</mark> because we needed joins. <s>Um, basically</s> we compared both for a day. <u>We chose Postgres and cut query time by 40%.</u></div>
+      <div class="margin"><span class="good">Clear conflict, good</span><span>Cut the fillers</span><span class="good">Strong result with a number</span></div>
+    </div>
+    <div class="result">
+      <div class="circle">7.5</div>
+      <div class="fix"><strong>Work on:</strong> say how you felt and what you learned.<br><span>Structure 8, depth 6, clarity 7</span></div>
+    </div>`,
+  C: () => `
+    <div class="row">
+      <div class="avatar" aria-hidden="true"><i></i></div>
+      <div class="them"><p>Nice to meet you. What made you choose data science?</p><small>Asha, your interviewer, HR round</small></div>
+    </div>
+    <div class="you"><p>I enjoyed statistics in school, and building a cricket score predictor showed me how much I like finding patterns.</p></div>
+    <div class="card">
+      <div class="ring"><span>6.8</span></div>
+      <div class="verdict"><p>Good start. Add one result.</p>
+        <div class="tags"><span class="g">Genuine story</span><span class="i">Too short</span><span class="i">No numbers</span></div>
+      </div>
+    </div>`,
+}
+
+document.querySelectorAll('.pair').forEach((pair) => {
+  const s = pair.dataset.style
+  pair.innerHTML = ['light', 'dark'].map((mode) => `
+    <div>
+      <p class="mode-label">${mode === 'light' ? 'Light mode' : 'Dark mode'}</p>
+      <div class="frame s${s} ${mode}">${templates[s]()}</div>
+    </div>`).join('')
+})
+</script>
+</body>
+</html>

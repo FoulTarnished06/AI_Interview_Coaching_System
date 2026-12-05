@@ -26,6 +26,7 @@ class InterviewSession(Base):
     model_id: Mapped[str] = mapped_column(String(100))
     mode: Mapped[str] = mapped_column(String(20), default="practice")
     status: Mapped[str] = mapped_column(String(20), default="in_progress")
+    mock_metrics: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
     questions: Mapped[list["Question"]] = relationship(
@@ -57,6 +58,8 @@ class Answer(Base):
         ForeignKey("questions.id", ondelete="CASCADE"), unique=True
     )
     text: Mapped[str] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(String(10), default="text")  # "text" or "voice"
+    voice_metrics: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     overall_score: Mapped[float] = mapped_column(Float)
     scores: Mapped[dict] = mapped_column(JSON)
     feedback: Mapped[dict] = mapped_column(JSON)

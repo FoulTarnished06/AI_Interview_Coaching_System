@@ -21,6 +21,9 @@ class Settings(BaseSettings):
 
     frontend_origin: str = "http://localhost:5173"
 
+    # Local speech-to-text model: tiny.en, base.en (default), small.en. Bigger is slower but more accurate.
+    whisper_model: str = "base.en"
+
     @property
     def sqlalchemy_url(self) -> str:
         url = self.database_url.strip()

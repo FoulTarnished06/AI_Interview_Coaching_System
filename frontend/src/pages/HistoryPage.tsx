@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, type SessionSummary } from '../api'
-import { ScoreBadge } from '../components/ScoreBars'
+import { LineChart } from '../components/Charts'
 
 export default function HistoryPage() {
   const [sessions, setSessions] = useState<SessionSummary[] | null>(null)
@@ -11,56 +11,72 @@ export default function HistoryPage() {
     api.listSessions().then(setSessions).catch((e: Error) => setError(e.message))
   }, [])
 
-  async function remove(id: string) {
-    if (!confirm('Delete this interview and its answers?')) return
+  async function remove(s: SessionSummary) {
+    if (!confirm(`Delete the ${s.field} interview and all its answers? This can't be undone.`)) return
     try {
-      await api.deleteSession(id)
-      setSessions((list) => list?.filter((s) => s.id !== id) ?? null)
+      await api.deleteSession(s.id)
+      setSessions((list) => list?.filter((x) => x.id !== s.id) ?? null)
     } catch (e) {
       setError((e as Error).message)
     }
   }
 
-  if (error) return <p className="error">{error}</p>
-  if (!sessions) return <p className="muted">Loading…</p>
+  if (error) return <div className="wrap page-body"><p className="error">{error}</p></div>
+  if (!sessions) return <div className="wrap page-body"><p className="center-note">Loading…</p></div>
+
+  if (!sessions.length) {
+    return (
+      <div className="wrap page-body empty">
+        <h2>Start your first interview</h2>
+        <p>Your sessions and progress show up here.</p>
+        <Link className="btn primary" to="/new">Start practising</Link>
+      </div>
+    )
+  }
+
+  const scored = sessions.filter((s) => s.average_score !== null).slice(0, 10).reverse()
 
   return (
-    <div>
-      <h1>Your interviews</h1>
-      {sessions.length === 0 ? (
-        <div className="card">
-          <p>No interviews yet.</p>
-          <Link className="button primary" to="/">
-            Start one
-          </Link>
+    <div className="wrap page-body">
+      <div className="report-head">
+        <div>
+          <h1>Your progress</h1>
+          <p className="muted">{sessions.length} interview{sessions.length === 1 ? '' : 's'} so far</p>
         </div>
-      ) : (
-        <div className="history">
-          {sessions.map((s) => (
-            <div className="card history-item" key={s.id}>
-              <div>
-                <strong>{s.field}</strong>
-                <p className="muted">
-                  {s.company || 'General'} · {s.round_type} · {s.difficulty} ·{' '}
-                  {new Date(s.created_at).toLocaleDateString()}
-                </p>
-              </div>
-              <div className="history-actions">
-                <span className="muted">
-                  {s.answered}/{s.total}
-                </span>
-                {s.average_score !== null && <ScoreBadge score={s.average_score} />}
-                <Link className="button ghost" to={s.answered ? `/session/${s.id}/report` : `/session/${s.id}`}>
-                  Open
-                </Link>
-                <button className="ghost danger" onClick={() => remove(s.id)}>
-                  Delete
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
+        <Link className="btn primary" to="/new">New interview</Link>
+      </div>
+
+      {scored.length > 0 && (
+        <section className="panel" style={{ marginBottom: 24 }}>
+          <h3>Average score by session</h3>
+          <p className="sub">Out of 10, your last {scored.length} scored session{scored.length === 1 ? '' : 's'}</p>
+          <LineChart points={scored.map((s, i) => ({
+            label: `S${i + 1}`,
+            value: s.average_score!,
+            title: `${s.field}, ${new Date(s.created_at).toLocaleDateString()}`,
+          }))} />
+        </section>
       )}
+
+      <div className="history">
+        {sessions.map((s) => (
+          <div className="history-item" key={s.id}>
+            <div>
+              <strong>{s.field}{s.company ? ` at ${s.company}` : ''}</strong>
+              <p className="muted">
+                {s.mode === 'mock' ? 'Mock interview' : 'Practice'}, {s.round_type.toLowerCase()} round, {s.answered} of {s.total} answered, {new Date(s.created_at).toLocaleDateString()}
+              </p>
+            </div>
+            <div className="actions">
+              {s.average_score !== null && <span className="hand" style={{ fontSize: 28, fontWeight: 700, color: 'var(--accent)' }}>{s.average_score.toFixed(1)}</span>}
+              <Link className="btn ghost small" to={s.answered ? `/session/${s.id}/report` : s.mode === 'mock' ? `/mock/${s.id}` : `/session/${s.id}`}>
+                {s.answered ? 'Open report' : 'Continue'}
+              </Link>
+              <button className="btn ghost small danger" type="button" onClick={() => remove(s)}>Delete</button>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

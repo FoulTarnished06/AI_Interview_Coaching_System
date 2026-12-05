@@ -21,6 +21,3 @@ dist/
 .DS_Store
 Thumbs.db
 
-# Local assistant files
-CLAUDE.md
-.claude/

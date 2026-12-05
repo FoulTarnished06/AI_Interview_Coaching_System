@@ -42,8 +42,13 @@ Reply with JSON only, in exactly this shape:
  "strengths": ["..."],
  "improvements": ["specific, actionable advice"],
  "missed_points": ["important points the answer did not cover"],
- "improved_answer": "a stronger version of the candidate's own answer, keeping their facts, under 180 words"}
-Give 1-3 strengths, 2-4 improvements and 0-4 missed points."""
+ "improved_answer": "a stronger version of the candidate's own answer, keeping their facts, under 180 words",
+ "annotations": [{"quote": "exact words copied from the answer", "kind": "strong|cut|vague",
+                  "note": "coach's margin note, at most 7 words"}]}
+Give 1-3 strengths, 2-4 improvements and 0-4 missed points.
+Give 2-5 annotations. Each quote must be copied exactly from the answer, 2-15 words long, and must not
+overlap another quote. kind "strong" marks a line worth keeping, "cut" marks filler or waffle to remove,
+"vague" marks a claim that needs a specific example or number."""
 
 
 async def generate_questions(provider: LLMProvider, *, field: str, company: str, round_type: str,
@@ -68,6 +73,28 @@ async def generate_questions(provider: LLMProvider, *, field: str, company: str,
     if not questions:
         raise LLMError("The model did not return any questions. Try again.")
     return questions[:count]
+
+
+def clean_annotations(raw, answer: str) -> list[dict]:
+    """Keep only annotations whose quote really appears in the answer, without overlaps."""
+    if not isinstance(raw, list):
+        return []
+    lower, taken, result = answer.lower(), [], []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        quote = str(item.get("quote", "")).strip().strip('"')
+        kind = str(item.get("kind", "")).lower()
+        if not quote or kind not in ("strong", "cut", "vague"):
+            continue
+        start = lower.find(quote.lower())
+        end = start + len(quote)
+        if start == -1 or any(start < e and end > s for s, e in taken):
+            continue
+        taken.append((start, end))
+        result.append({"start": start, "end": end, "kind": kind,
+                       "quote": answer[start:end], "note": str(item.get("note", ""))[:80]})
+    return sorted(result, key=lambda a: a["start"])[:6]
 
 
 def _clamp(value) -> float:
@@ -104,5 +131,6 @@ async def evaluate_answer(provider: LLMProvider, *, field: str, round_type: str,
             "improvements": _list("improvements"),
             "missed_points": _list("missed_points"),
             "improved_answer": str(data.get("improved_answer", "")),
+            "annotations": clean_annotations(data.get("annotations"), answer),
         },
     }

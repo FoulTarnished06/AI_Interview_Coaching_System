@@ -18,15 +18,45 @@ export interface Options {
 export type Rubric = 'relevance' | 'correctness' | 'structure' | 'depth' | 'clarity'
 export const RUBRIC: Rubric[] = ['relevance', 'correctness', 'structure', 'depth', 'clarity']
 
+export type AnnotationKind = 'strong' | 'cut' | 'vague'
+
+export interface Annotation {
+  start: number
+  end: number
+  kind: AnnotationKind
+  quote: string
+  note: string
+}
+
 export interface Feedback {
   strengths: string[]
   improvements: string[]
   missed_points: string[]
   improved_answer: string
+  annotations?: Annotation[]
+}
+
+export interface VoiceMetrics {
+  duration_sec: number
+  speaking_sec: number
+  word_count: number
+  wpm: number
+  filler_count: number
+  fillers: { word: string; start: number }[]
+  pauses: { start: number; end: number }[]
+  pitch_hz: number | null
+  pitch_variation: number | null
+  pitch_label: string
+  volume_variation_db: number | null
+  scores: Record<string, number>
+  voice_score: number
+  tips: string[]
 }
 
 export interface Answer {
   text: string
+  source: 'text' | 'voice'
+  voice_metrics: VoiceMetrics | null
   overall_score: number
   scores: Record<Rubric, number>
   feedback: Feedback
@@ -42,6 +72,8 @@ export interface Question {
   answer: Answer | null
 }
 
+export type Mode = 'practice' | 'mock'
+
 export interface InterviewSession {
   id: string
   field: string
@@ -49,9 +81,10 @@ export interface InterviewSession {
   round_type: string
   difficulty: string
   model_id: string
-  mode: string
+  mode: Mode
   status: string
   created_at: string
+  mock_metrics: { eye_contact_pct: number | null; duration_sec: number } | null
   questions: Question[]
 }
 
@@ -62,6 +95,7 @@ export interface SessionSummary {
   round_type: string
   difficulty: string
   model_id: string
+  mode: Mode
   status: string
   created_at: string
   answered: number
@@ -76,37 +110,45 @@ export interface NewSession {
   difficulty: string
   model_id: string
   question_count: number
+  mode: Mode
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response
   try {
-    res = await fetch(path, {
-      ...init,
-      headers: { 'Content-Type': 'application/json', ...init?.headers },
-    })
+    res = await fetch(path, init)
   } catch {
-    throw new Error('Cannot reach the backend. Is the API server running on port 8000?')
+    throw new Error("Can't reach the server. Check that the backend is running on port 8000.")
   }
   if (!res.ok) {
     const body = await res.json().catch(() => null)
     const detail = body?.detail
-    throw new Error(typeof detail === 'string' ? detail : `Request failed (${res.status})`)
+    throw new Error(typeof detail === 'string' ? detail : `Request failed (${res.status}). Try again.`)
   }
   return res.status === 204 ? (undefined as T) : res.json()
 }
+
+const json = (method: string, body: unknown): RequestInit => ({
+  method,
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+})
 
 export const api = {
   options: () => request<Options>('/api/options'),
   models: () => request<ModelOption[]>('/api/models'),
   listSessions: () => request<SessionSummary[]>('/api/sessions'),
   getSession: (id: string) => request<InterviewSession>(`/api/sessions/${id}`),
-  createSession: (body: NewSession) =>
-    request<InterviewSession>('/api/sessions', { method: 'POST', body: JSON.stringify(body) }),
+  createSession: (body: NewSession) => request<InterviewSession>('/api/sessions', json('POST', body)),
   submitAnswer: (sessionId: string, questionId: string, text: string) =>
-    request<Question>(`/api/sessions/${sessionId}/questions/${questionId}/answer`, {
-      method: 'POST',
-      body: JSON.stringify({ text }),
-    }),
+    request<Question>(`/api/sessions/${sessionId}/questions/${questionId}/answer`, json('POST', { text })),
+  submitVoice: (sessionId: string, questionId: string, audio: Blob) => {
+    const form = new FormData()
+    const ext = audio.type.includes('mp4') ? 'mp4' : audio.type.includes('ogg') ? 'ogg' : 'webm'
+    form.append('audio', audio, `answer.${ext}`)
+    return request<Question>(`/api/sessions/${sessionId}/questions/${questionId}/voice`, { method: 'POST', body: form })
+  },
+  saveMockMetrics: (sessionId: string, metrics: { eye_contact_pct: number | null; duration_sec: number }) =>
+    request<InterviewSession>(`/api/sessions/${sessionId}/mock-metrics`, json('PUT', metrics)),
   deleteSession: (id: string) => request<void>(`/api/sessions/${id}`, { method: 'DELETE' }),
 }

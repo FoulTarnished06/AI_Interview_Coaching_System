@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interview Coach, style B prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<script>
+  // Apply the saved or system theme before first paint, so there is no flash.
+  (function () {
+    var saved = null
+    try { saved = localStorage.getItem('coach-theme') } catch (e) {}
+    var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+  })()
+</script>
+<style>
+:root {
+  --paper: #F3F6F4; --sheet: #FFFFFF; --ink: #18211D; --pencil: #5A6962; --rule: #DCE5E0;
+  --green: #1E6B52; --green-ink: #FFFFFF; --pen: #BE3A31; --hl: #FFE27A; --hl-ink: #18211D;
+  --focus: #1E6B52;
+  --hand: 'Caveat', 'Segoe Print', cursive;
+  --sans: 'Public Sans', system-ui, 'Segoe UI', sans-serif;
+  color-scheme: light;
+}
+[data-theme='dark'] {
+  --paper: #13201B; --sheet: #1B2B25; --ink: #E8F0EB; --pencil: #9CB0A6; --rule: #2B3E36;
+  --green: #71D3A9; --green-ink: #0E1A15; --pen: #FF8E80; --hl: rgba(242, 212, 92, 0.30); --hl-ink: #FFF6CF;
+  --focus: #71D3A9;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--paper); }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { margin: 0; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; }
+p { margin: 0; }
+button, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2.5px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Prototype jump bar, outside the product */
+.proto { background: #2A2F2D; color: #E9ECEA; font-size: 13px; display: flex; gap: 6px; align-items: center; padding: 8px 16px; flex-wrap: wrap; }
+.proto span { margin-right: 6px; color: #A9B1AD; }
+.proto button { background: transparent; border: 1px solid #4A524E; color: #E9ECEA; border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+.proto button[aria-current='true'] { background: #E9ECEA; color: #2A2F2D; }
+
+/* App chrome */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 980px; margin: 0 auto; padding: 18px 24px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--ink); text-decoration: none; }
+.brand svg { color: var(--green); }
+.nav { display: flex; align-items: center; gap: 4px; }
+.nav a { color: var(--pencil); text-decoration: none; padding: 6px 10px; border-radius: 6px; font-weight: 500; }
+.nav a:hover, .nav a[aria-current='page'] { color: var(--ink); }
+.nav a[aria-current='page'] { text-decoration: underline; text-decoration-color: var(--green); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.theme { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--rule); border-radius: 50%; background: var(--sheet); cursor: pointer; margin-left: 8px; }
+.theme .moon, [data-theme='dark'] .theme .sun { display: none; }
+[data-theme='dark'] .theme .moon { display: block; }
+
+main { max-width: 980px; margin: 0 auto; padding: 16px 24px 80px; }
+.screen { display: none; }
+.screen.active { display: block; }
+
+.btn { display: inline-flex; align-items: center; gap: 8px; border-radius: 8px; padding: 11px 20px; font-weight: 600; cursor: pointer; border: 1.5px solid transparent; text-decoration: none; }
+.btn.primary { background: var(--green); color: var(--green-ink); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.quiet { background: transparent; border-color: var(--rule); color: var(--ink); }
+.btn.quiet:hover { border-color: var(--pencil); }
+.meta { color: var(--pencil); font-size: 14px; }
+
+/* Setup: fill-in sentence */
+.setup { max-width: 760px; padding-top: 32px; }
+.setup h1 { font-size: 31px; margin-bottom: 8px; }
+.setup .lead { color: var(--pencil); max-width: 56ch; margin-bottom: 36px; }
+.sentence { font-size: 25px; line-height: 2.15; font-weight: 500; letter-spacing: -0.01em; max-width: 30em; }
+.blank { appearance: none; -webkit-appearance: none; border: 0; border-bottom: 2px solid var(--green); background: transparent; color: var(--green); font-weight: 600; padding: 0 22px 0 2px; margin: 0 2px; cursor: pointer; line-height: 1.3;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 9px) 55%, calc(100% - 4px) 55%; background-size: 5px 5px; background-repeat: no-repeat; }
+.blank option { color: #18211D; background: #fff; }
+.setup .actions { margin-top: 36px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.setup .hint { font-size: 14px; color: var(--pencil); }
+
+/* Practice */
+.qhead { max-width: 680px; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin: 20px 0 10px; flex-wrap: wrap; }
+.progress { display: flex; gap: 6px; }
+.progress i { width: 26px; height: 4px; border-radius: 2px; background: var(--rule); }
+.progress i.done { background: var(--green); }
+.progress i.now { background: var(--ink); }
+.question { font-size: 31px; max-width: 24ch; margin-bottom: 24px; }
+.ruled { display: block; width: 100%; max-width: 680px; min-height: 260px; resize: vertical; border: 1px solid var(--rule); border-radius: 6px; padding: 14px 18px; background-color: var(--sheet); color: var(--ink); line-height: 32px; font-size: 16px;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--rule) 31px 32px); background-position: 0 13px; background-attachment: local; }
+.ruled::placeholder { color: var(--pencil); }
+.row { display: flex; align-items: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; max-width: 680px; }
+.row .count { margin-left: auto; }
+.note-inline { margin-top: 12px; font-size: 14px; color: var(--pencil); min-height: 1.4em; }
+
+/* Feedback: the marked-up answer */
+.line { display: contents; }
+.line .text { grid-column: 1; font-size: 16px; line-height: 1.85; padding-top: 6px; padding-bottom: 6px; }
+.line .margin { grid-column: 2; font: 600 21px/1.1 var(--hand); padding-top: 9px; padding-bottom: 6px; color: var(--pen); }
+.line .margin.good { color: var(--green); }
+.line .margin.hl { color: var(--ink); }
+.mk { background-repeat: no-repeat; padding: 1px 2px; transition: background-size 0.5s ease; }
+.mk.hl { background-image: linear-gradient(var(--hl), var(--hl)); background-size: 0% 100%; background-position: 0 0; color: var(--hl-ink); }
+.mk.strike { background-image: linear-gradient(var(--pen), var(--pen)); background-size: 0% 2px; background-position: 0 58%; color: var(--pen); }
+.mk.under { background-image: linear-gradient(var(--green), var(--green)); background-size: 0% 2.5px; background-position: 0 100%; padding-bottom: 3px; }
+.play .mk.hl { background-size: 100% 100%; }
+.play .mk.strike { background-size: 100% 2px; }
+.play .mk.under { background-size: 100% 2.5px; }
+.line .margin { opacity: 0; transition: opacity 0.4s ease; }
+.play .line .margin { opacity: 1; }
+.play .l1 .mk, .play .l1 .margin { transition-delay: 0.1s; }
+.play .l2 .mk, .play .l2 .margin { transition-delay: 0.6s; }
+.play .l3 .mk, .play .l3 .margin { transition-delay: 1.1s; }
+.play .l4 .mk, .play .l4 .margin { transition-delay: 1.6s; }
+/* The answer sheet: your words on the left, a notebook margin line, the coach's notes on the right */
+.marked-inner { display: grid; grid-template-columns: minmax(0, 1fr) 210px; max-width: 900px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 0; }
+.marked-inner .text { padding-left: 22px; padding-right: 24px; }
+.marked-inner .margin { padding-left: 18px; padding-right: 16px; border-left: 1.5px solid color-mix(in srgb, var(--pen) 45%, transparent); }
+
+.verdict { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 28px; align-items: center; margin: 32px 0 8px; max-width: 760px; }
+.circle { font: 700 46px/1 var(--hand); color: var(--green); width: 116px; height: 96px; display: flex; align-items: baseline; justify-content: center; padding-top: 24px; border: 2.5px solid var(--green); border-radius: 52% 46% 50% 48% / 50% 52% 46% 50%; transform: rotate(-5deg); }
+.circle small { font-size: 22px; color: var(--pencil); margin-left: 2px; }
+.verdict h2 { font-size: 20px; margin-bottom: 4px; }
+.verdict p { color: var(--pencil); max-width: 52ch; }
+
+.tally { display: grid; gap: 8px; margin-top: 24px; max-width: 520px; }
+.tally .r { display: grid; grid-template-columns: 100px auto 28px; justify-content: start; align-items: center; gap: 14px; font-size: 14px; }
+.tally .marks { display: flex; gap: 5px; height: 18px; align-items: center; }
+.tally .marks b { width: 3px; height: 16px; border-radius: 2px; background: var(--rule); }
+.tally .marks b:nth-child(odd) { transform: rotate(6deg); }
+.tally .marks b:nth-child(even) { transform: rotate(-4deg); }
+.tally .marks b.on { background: var(--ink); }
+.tally .n { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+
+details.better { margin-top: 28px; max-width: 680px; border-top: 1px solid var(--rule); padding-top: 14px; }
+details.better summary { cursor: pointer; font-weight: 600; color: var(--green); }
+details.better p { margin-top: 10px; line-height: 1.8; }
+
+/* Report card */
+.report h1 { font-size: 31px; margin: 20px 0 6px; }
+.card-table { width: 100%; max-width: 860px; border-collapse: collapse; margin-top: 28px; }
+.card-table caption { text-align: left; font-weight: 600; font-size: 20px; margin-bottom: 10px; }
+.card-table th { text-align: left; font-size: 14px; font-weight: 500; color: var(--pencil); padding: 8px 12px 8px 0; border-bottom: 1.5px solid var(--ink); }
+.card-table td { padding: 14px 12px 14px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.card-table td.score { font: 700 28px/1 var(--hand); width: 70px; }
+.card-table td.score.low { color: var(--pen); }
+.card-table td.score.ok { color: var(--ink); }
+.card-table td.score.good { color: var(--green); }
+.card-table td.comment { font: 500 20px/1.25 var(--hand); color: var(--pencil); }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 40px; margin-top: 40px; max-width: 860px; }
+.two h2 { font-size: 20px; margin-bottom: 12px; }
+.todo { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.todo label { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+.todo input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--green); flex: none; }
+.todo input:checked + span { text-decoration: line-through; text-decoration-color: var(--pen); color: var(--pencil); }
+.qlist { list-style: none; padding: 0; margin: 0; }
+.qlist li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.qlist .sc { font: 700 24px/1 var(--hand); color: var(--green); border: 2px solid currentColor; border-radius: 50%; width: 46px; height: 42px; display: grid; place-items: center; }
+.qlist .sc.low { color: var(--pen); }
+
+@media (max-width: 720px) {
+  .top { padding: 14px 16px; gap: 8px; }
+  .nav a { padding: 6px 4px; }
+  .theme { margin-left: 4px; flex: none; }
+  .brand svg { display: none; }
+  main { padding: 8px 16px 64px; }
+  .sentence { font-size: 20px; }
+  .question, .setup h1, .report h1 { font-size: 25px; }
+  .marked-inner { grid-template-columns: minmax(0, 1fr); }
+  .marked-inner .margin { grid-column: 1; border-left: 0; padding: 0 22px 10px; }
+  .brand { white-space: nowrap; }
+  .verdict { grid-template-columns: 1fr; gap: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="proto" role="navigation" aria-label="Prototype screens">
+  <span>Prototype screens</span>
+  <button data-go="setup" aria-current="true">Setup</button>
+  <button data-go="practice">Practice</button>
+  <button data-go="feedback">Feedback</button>
+  <button data-go="report">Report</button>
+</div>
+
+<header class="top">
+  <a class="brand" href="#" data-go="setup">
+    <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><rect x="4" y="3" width="16" height="20" rx="2" stroke="currentColor" stroke-width="2"/><path d="M8 9h8M8 13h8M8 17h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M17 17l5-5 2 2-5 5h-2v-2z" fill="currentColor"/></svg>
+    Interview Coach
+  </a>
+  <nav class="nav" aria-label="Main">
+    <a href="#" data-go="setup">Practice</a>
+    <a href="#" data-go="report">Report</a>
+    <button class="theme" type="button" aria-label="Switch to dark mode">
+      <svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      <svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>
+    </button>
+  </nav>
+</header>
+
+<main>
+  <!-- Setup -->
+  <section class="screen setup active" id="setup" aria-labelledby="setup-title">
+    <h1 id="setup-title">What are you practising for?</h1>
+    <p class="lead">Fill in the blanks. You'll get questions in the style of that company, and a coach marks up every answer.</p>
+    <form class="sentence" id="setup-form">
+      I'm interviewing for
+      <select class="blank" aria-label="Role"><option>Software Engineering</option><option>Data Science</option><option>Web Development</option><option>Product Management</option></select>
+      at <select class="blank" aria-label="Company"><option>Google</option><option>Amazon</option><option>Microsoft</option><option>Infosys</option><option>a startup</option></select>,
+      in a <select class="blank" aria-label="Round type"><option>technical</option><option>behavioural</option><option>HR</option><option>mixed</option></select> round.
+      Make it <select class="blank" aria-label="Difficulty"><option>medium</option><option>easy</option><option>hard</option></select>,
+      give me <select class="blank" aria-label="Number of questions"><option>5</option><option>3</option><option>8</option><option>10</option></select> questions,
+      and use <select class="blank" aria-label="AI model"><option>GPT-6.2 Sol</option><option>Claude Haiku 5.5</option><option>Gemini 4 Argon</option><option>Demo mode</option></select>.
+    </form>
+    <div class="actions">
+      <button class="btn primary" type="button" data-go="practice">Start practice</button>
+      <span class="hint">Questions follow the company's usual style. They aren't leaked questions.</span>
+    </div>
+  </section>
+
+  <!-- Practice -->
+  <section class="screen" id="practice" aria-labelledby="q-title">
+    <div class="qhead">
+      <span class="meta">Question 2 of 5, behavioural, Amazon style</span>
+      <span class="progress" aria-label="2 of 5 questions"><i class="done"></i><i class="now"></i><i></i><i></i><i></i></span>
+    </div>
+    <h1 class="question" id="q-title">Tell me about a time you disagreed with a teammate.</h1>
+    <label class="sr-only" for="answer">Your answer</label>
+    <textarea class="ruled" id="answer" placeholder="Write it the way you'd say it out loud. A real example works best."></textarea>
+    <div class="row">
+      <button class="btn primary" type="button" id="get-feedback">Get feedback</button>
+      <button class="btn quiet" type="button" id="record">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        Record instead
+      </button>
+      <span class="meta count" id="count">0 words</span>
+    </div>
+    <p class="note-inline" id="practice-note" role="status"></p>
+  </section>
+
+  <!-- Feedback -->
+  <section class="screen" id="feedback" aria-labelledby="fb-title">
+    <div class="qhead">
+      <span class="meta">Question 2 of 5, behavioural, Amazon style</span>
+      <span class="progress" aria-hidden="true"><i class="done"></i><i class="done"></i><i></i><i></i><i></i></span>
+    </div>
+    <h1 class="question" id="fb-title">Tell me about a time you disagreed with a teammate.</h1>
+
+    <div class="marked-inner" id="marks">
+      <div class="line l1"><p class="text">In my second year project, <span class="mk hl">my teammate wanted Firebase but I suggested PostgreSQL</span> because we needed joins.</p><p class="margin hl">Why did joins matter? Say it.</p></div>
+      <div class="line l2"><p class="text"><span class="mk strike">Um, basically</span> we compared both for a day and wrote down the pros and cons.</p><p class="margin">Cut the fillers</p></div>
+      <div class="line l3"><p class="text"><span class="mk under">We chose Postgres and cut our query time by 40%.</span></p><p class="margin good">Strong result with a number</p></div>
+      <div class="line l4"><p class="text">It was a good learning experience for the whole team.</p><p class="margin">What did <em>you</em> learn?</p></div>
+    </div>
+
+    <div class="verdict">
+      <div class="circle" aria-label="Score 7.5 out of 10">7.5<small>/10</small></div>
+      <div>
+        <h2>Good story. Finish it properly.</h2>
+        <p>You showed the conflict and a clear result. End with how you handled the disagreement with your teammate and what you'd do the same way next time.</p>
+      </div>
+    </div>
+
+    <div class="tally" aria-label="Scores by skill">
+      <div class="r"><span>Relevance</span><span class="marks" data-score="9"></span><span class="n">9</span></div>
+      <div class="r"><span>Structure</span><span class="marks" data-score="8"></span><span class="n">8</span></div>
+      <div class="r"><span>Correctness</span><span class="marks" data-score="8"></span><span class="n">8</span></div>
+      <div class="r"><span>Clarity</span><span class="marks" data-score="7"></span><span class="n">7</span></div>
+      <div class="r"><span>Depth</span><span class="marks" data-score="6"></span><span class="n">6</span></div>
+    </div>
+
+    <details class="better">
+      <summary>Show a stronger version of your answer</summary>
+      <p>In my second year project, my teammate wanted Firebase, but our attendance reports needed joins across three tables, so I suggested PostgreSQL. Instead of arguing, we spent a day building the same report in both and wrote down the trade-offs. Postgres cut query time by 40%, and my teammate agreed once we had the numbers. I learned to settle technical disagreements with a quick experiment instead of opinions.</p>
+    </details>
+
+    <div class="row" style="margin-top:28px">
+      <button class="btn primary" type="button" data-go="practice">Next question</button>
+      <button class="btn quiet" type="button" id="retry">Try again</button>
+      <button class="btn quiet" type="button" data-go="report">See report</button>
+    </div>
+  </section>
+
+  <!-- Report -->
+  <section class="screen report" id="report" aria-labelledby="rep-title">
+    <h1 id="rep-title">Your report card</h1>
+    <p class="meta">Software Engineering at Amazon, behavioural round, 5 of 5 answered</p>
+
+    <div class="verdict">
+      <div class="circle" aria-label="Average 6.8 out of 10">6.8<small>/10</small></div>
+      <div>
+        <h2>Strong stories, thin details.</h2>
+        <p>You pick good examples and stay on topic. Most answers stop before the result, and fillers cost you clarity.</p>
+      </div>
+    </div>
+
+    <table class="card-table">
+      <caption>By skill, weakest first</caption>
+      <thead><tr><th scope="col">Skill</th><th scope="col">Score</th><th scope="col">Coach's comment</th></tr></thead>
+      <tbody>
+        <tr><td>Depth</td><td class="score low">5.2</td><td class="comment">Add numbers, names and what happened next.</td></tr>
+        <tr><td>Clarity</td><td class="score ok">6.4</td><td class="comment">19 filler words across 5 answers.</td></tr>
+        <tr><td>Structure</td><td class="score ok">7.0</td><td class="comment">STAR is there, but results come too late.</td></tr>
+        <tr><td>Correctness</td><td class="score good">7.6</td><td class="comment">Facts hold up.</td></tr>
+        <tr><td>Relevance</td><td class="score good">8.4</td><td class="comment">You answer what was asked. Keep it.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="two">
+      <div>
+        <h2>Practise next</h2>
+        <ul class="todo">
+          <li><label><input type="checkbox"><span>End every story with a result you can measure.</span></label></li>
+          <li><label><input type="checkbox"><span>Pause for a second instead of saying "basically".</span></label></li>
+          <li><label><input type="checkbox"><span>Say what you personally did, not what "we" did.</span></label></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Question by question</h2>
+        <ol class="qlist">
+          <li><span>Tell me about yourself.</span><span class="sc">7.2</span></li>
+          <li><span>A time you disagreed with a teammate.</span><span class="sc">7.5</span></li>
+          <li><span>A time you missed a deadline.</span><span class="sc low">4.9</span></li>
+          <li><span>Your proudest project.</span><span class="sc">7.8</span></li>
+          <li><span>Why Amazon?</span><span class="sc">6.6</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const root = document.documentElement
+  const themeBtn = document.querySelector('.theme')
+  function syncThemeLabel() {
+    themeBtn.setAttribute('aria-label', root.dataset.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode')
+  }
+  syncThemeLabel()
+  themeBtn.addEventListener('click', () => {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'
+    try { localStorage.setItem('coach-theme', root.dataset.theme) } catch (e) {}
+    syncThemeLabel()
+  })
+
+  document.querySelectorAll('.tally .marks').forEach((el) => {
+    const score = Number(el.dataset.score)
+    el.innerHTML = Array.from({ length: 10 }, (_, i) => `<b class="${i < score ? 'on' : ''}"></b>`).join('')
+  })
+
+  const measurer = document.createElement('span')
+  measurer.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;font:600 25px var(--sans);letter-spacing:-0.01em'
+  document.body.appendChild(measurer)
+  function fitBlank(sel) {
+    measurer.style.fontSize = getComputedStyle(sel).fontSize
+    measurer.textContent = sel.options[sel.selectedIndex].text
+    sel.style.width = measurer.getBoundingClientRect().width + 28 + 'px'
+  }
+  const blanks = document.querySelectorAll('.blank')
+  const fitAll = () => blanks.forEach(fitBlank)
+  blanks.forEach((b) => b.addEventListener('change', () => fitBlank(b)))
+  document.fonts.ready.then(fitAll)
+  addEventListener('resize', fitAll)
+  fitAll()
+
+  const marks = document.getElementById('marks')
+  function show(id) {
+    document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === id))
+    document.querySelectorAll('.proto button').forEach((b) => b.setAttribute('aria-current', String(b.dataset.go === id)))
+    document.querySelectorAll('.nav a').forEach((a) => {
+      const on = (a.dataset.go === 'report') === (id === 'report')
+      on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')
+    })
+    marks.classList.remove('play')
+    if (id === 'feedback') requestAnimationFrame(() => requestAnimationFrame(() => marks.classList.add('play')))
+    window.scrollTo(0, 0)
+  }
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-go]')
+    if (!t) return
+    e.preventDefault()
+    show(t.dataset.go)
+  })
+
+  const answer = document.getElementById('answer')
+  const count = document.getElementById('count')
+  const note = document.getElementById('practice-note')
+  answer.addEventListener('input', () => {
+    const n = answer.value.trim().split(/\s+/).filter(Boolean).length
+    count.textContent = `${n} ${n === 1 ? 'word' : 'words'}`
+    note.textContent = ''
+  })
+  document.getElementById('get-feedback').addEventListener('click', () => {
+    if (!answer.value.trim()) {
+      note.textContent = 'Write your answer first, even a rough one.'
+      answer.focus()
+      return
+    }
+    show('feedback')
+  })
+  document.getElementById('record').addEventListener('click', () => {
+    note.textContent = 'Voice answers come in the next build. Type your answer for now.'
+  })
+  document.getElementById('retry').addEventListener('click', () => { show('practice'); answer.focus() })
+  show('setup')
+</script>
+</body>
+</html>

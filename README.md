@@ -4,19 +4,29 @@ An AI interview coach that interviews you on your own resume, challenges your an
 
 ## Features
 
-**Working now**
-- Choose a role, a company style, a round type (HR, Technical, Behavioural or Mixed), a difficulty and the number of questions
-- Choose the AI model that runs the interview
-- Get tailored questions and type your answers
-- Each answer is scored from 0 to 10 on relevance, correctness, structure, depth and clarity, with strengths, things to improve, missed points and a stronger version of your answer
-- An interview report with average scores by skill and what to practise next
-- Interview history saved in PostgreSQL
+**Practice mode**
+- Describe the interview in one sentence: role, company style, round type, difficulty, number of questions and AI model
+- Answer each question by speaking or typing
+- Your answer comes back marked up: strong lines underlined, filler words crossed out, vague claims highlighted, with notes in the margin
+- Scores from 0 to 10 on relevance, correctness, structure, depth and clarity, plus a stronger version of your own answer
+
+**Voice analysis** (spoken answers)
+- Transcribed on your own computer with Whisper, free and private
+- Speaking pace, filler words, long pauses, pitch variation and an overall delivery score
+- A timeline of the answer showing where the pauses and filler words happened
+
+**Mock interview mode**
+- An illustrated interviewer reads each question aloud
+- You answer on camera; the camera checks how often you face the screen (video is never recorded or uploaded)
+- One full report at the end
+
+**Reports and progress**
+- Report card by skill, a skills chart compared with your previous session, and what to practise next
+- Progress chart across sessions
+- Light (Linen) and dark (Evening) themes
 
 **Planned**
-- Voice answers with speaking pace, filler words, pauses and pitch analysis
 - Questions based on your uploaded resume, and follow-up questions
-- Mock interview mode with a talking avatar and camera-based eye contact tracking
-- Charts and progress across interviews
 
 ## Supported models
 
@@ -36,6 +46,8 @@ A model is selectable once its key is set. To add or change models, edit `backen
 - **Frontend:** React, TypeScript, Vite
 - **Backend:** Python, FastAPI, SQLAlchemy
 - **Database:** PostgreSQL on Neon (falls back to a local SQLite file when no database URL is set)
+- **Speech to text:** faster-whisper, running locally
+- **Face tracking:** MediaPipe Face Landmarker, running in the browser
 
 ## Running locally
 
@@ -55,6 +67,8 @@ uvicorn app.main:app --reload --port 8000
 
 Open `backend/.env` and add your database URL and the API keys you have. API docs are at http://localhost:8000/docs.
 
+The first time the backend starts, it downloads the speech-to-text model (about 150 MB). Spoken answers take a few seconds to analyse after that.
+
 ### 2. Frontend
 
 In a second terminal:
@@ -65,7 +79,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173.
+Open http://localhost:5173 in Chrome or Edge. Voice answers and the mock interview need microphone and camera access.
 
 ### Database (free PostgreSQL)
 
@@ -82,10 +96,11 @@ backend/
   app/
     llm/          model providers and the model list
     routers/      API endpoints
-    services/     question generation and answer scoring
+    services/     question generation, answer scoring and speech analysis
     models.py     database tables
 frontend/
   src/
-    pages/        setup, practice, report and history screens
-    components/   score bars and feedback panel
+    pages/        home, setup, practice, mock interview, report and progress screens
+    components/   marked-up answer, voice timeline, charts and the interviewer
+docs/design/      design plans and the clickable mockups
 ```

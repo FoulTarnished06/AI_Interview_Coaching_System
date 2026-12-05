@@ -1,118 +1,162 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, RUBRIC, type InterviewSession, type Rubric } from '../api'
-import FeedbackPanel from '../components/FeedbackPanel'
-import ScoreBars, { ScoreBadge } from '../components/ScoreBars'
+import { RadarChart } from '../components/Charts'
+import FeedbackView from '../components/FeedbackView'
+import ScoreCircle from '../components/ScoreCircle'
+import { useInView } from '../hooks'
+
+const COMMENT: Record<Rubric, [string, string, string]> = {
+  relevance: ['Answer the exact question asked first.', 'Mostly on topic. Trim the detours.', 'You answer what was asked. Keep it.'],
+  correctness: ['Check your facts before the interview.', 'Mostly accurate. Tighten a few claims.', 'Your facts hold up.'],
+  structure: ['Use STAR: situation, task, action, result.', 'Good shape. Put the result earlier.', 'Clear and easy to follow.'],
+  depth: ['Add names, numbers and what happened next.', 'Some detail. Add one more specific.', 'Rich, specific detail.'],
+  clarity: ['Shorter sentences, fewer fillers.', 'Clear enough. Cut the waffle.', 'Crisp and clear.'],
+}
+const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(xs.length, 1)
+const tone = (v: number) => (v < 5.5 ? 'low' : v >= 7.5 ? 'good' : '')
 
 export default function ReportPage() {
   const { id = '' } = useParams()
   const [session, setSession] = useState<InterviewSession | null>(null)
+  const [previous, setPrevious] = useState<InterviewSession | null>(null)
   const [error, setError] = useState('')
   const [open, setOpen] = useState<string | null>(null)
+  const [ref, inView] = useInView<HTMLDivElement>(0.3)
 
   useEffect(() => {
     api.getSession(id).then(setSession).catch((e: Error) => setError(e.message))
+    // The previous session with answers, for the comparison on the skills chart.
+    api.listSessions().then(async (list) => {
+      const idx = list.findIndex((s) => s.id === id)
+      const prev = list.slice(idx + 1).find((s) => s.answered > 0)
+      if (prev) setPrevious(await api.getSession(prev.id))
+    }).catch(() => undefined)
   }, [id])
 
   if (!session) {
-    return error ? <p className="error">{error}</p> : <p className="muted">Loading…</p>
+    return <div className="wrap page-body">{error ? <p className="error">{error}</p> : <p className="center-note">Loading…</p>}</div>
   }
 
   const answered = session.questions.filter((q) => q.answer)
   if (!answered.length) {
     return (
-      <div className="card">
-        <p>No answers yet.</p>
-        <Link className="button primary" to={`/session/${session.id}`}>
-          Start answering
-        </Link>
+      <div className="wrap page-body empty">
+        <h2>No answers yet</h2>
+        <p>Answer at least one question to see your report.</p>
+        <Link className="btn primary" to={session.mode === 'mock' ? `/mock/${session.id}` : `/session/${session.id}`}>Start answering</Link>
       </div>
     )
   }
 
-  const average = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length
-  const overall = average(answered.map((q) => q.answer!.overall_score))
-  const rubricAvg = Object.fromEntries(
-    RUBRIC.map((k) => [k, average(answered.map((q) => q.answer!.scores[k] ?? 0))]),
-  ) as Record<Rubric, number>
-  const sorted = [...RUBRIC].sort((a, b) => rubricAvg[a] - rubricAvg[b])
-  const weakest = sorted.slice(0, 2)
-  const strongest = sorted[sorted.length - 1]
-
-  const topImprovements = answered
-    .flatMap((q) => q.answer!.feedback.improvements)
-    .slice(0, 5)
+  const skillAvg = (s: InterviewSession) => {
+    const a = s.questions.filter((q) => q.answer)
+    return Object.fromEntries(RUBRIC.map((k) => [k, avg(a.map((q) => q.answer!.scores[k] ?? 0))])) as Record<Rubric, number>
+  }
+  const skills = skillAvg(session)
+  const before = previous ? skillAvg(previous) : undefined
+  const overall = avg(answered.map((q) => q.answer!.overall_score))
+  const sorted = [...RUBRIC].sort((a, b) => skills[a] - skills[b])
+  const voiced = answered.filter((q) => q.answer!.voice_metrics)
+  const todo = [...new Set(answered.flatMap((q) => q.answer!.feedback.improvements))].slice(0, 4)
 
   return (
-    <div className="report">
-      <div className="row-between">
+    <div className="wrap page-body">
+      <div className="report-head">
         <div>
-          <h1>Interview report</h1>
-          <p className="muted">
-            {session.field} · {session.company || 'General'} · {session.round_type} ·{' '}
-            {session.difficulty}
-          </p>
+          <p className="muted">{session.mode === 'mock' ? 'Mock interview' : 'Practice'} report</p>
+          <h1>{session.field}{session.company ? ` at ${session.company}` : ''}</h1>
+          <p className="muted">{session.round_type} round, {session.difficulty.toLowerCase()}, {answered.length} of {session.questions.length} answered</p>
         </div>
-        <Link className="button ghost" to={`/session/${session.id}`}>
-          Back to questions
-        </Link>
-      </div>
-
-      <div className="stat-row">
-        <div className="card stat">
-          <span className="stat-label">Overall score</span>
-          <span className="stat-value">
-            <ScoreBadge score={overall} />
-            <span className="muted"> / 10</span>
-          </span>
-        </div>
-        <div className="card stat">
-          <span className="stat-label">Answered</span>
-          <span className="stat-value">
-            {answered.length}
-            <span className="muted"> / {session.questions.length}</span>
-          </span>
-        </div>
-        <div className="card stat">
-          <span className="stat-label">Strongest area</span>
-          <span className="stat-value cap">{strongest}</span>
-        </div>
-        <div className="card stat">
-          <span className="stat-label">Focus on</span>
-          <span className="stat-value cap">{weakest.join(', ')}</span>
+        <div className="row" style={{ marginTop: 0 }}>
+          <Link className="btn ghost" to={session.mode === 'mock' ? `/mock/${session.id}` : `/session/${session.id}`}>Back to questions</Link>
+          <Link className="btn primary" to="/new">Practise again</Link>
         </div>
       </div>
 
-      <div className="report-grid">
-        <section className="card">
-          <h3>Average by skill</h3>
-          <ScoreBars scores={rubricAvg} />
-        </section>
-        <section className="card">
-          <h3>What to practise next</h3>
-          <ol className="todo">
-            {topImprovements.map((tip, i) => (
-              <li key={i}>{tip}</li>
-            ))}
-          </ol>
-        </section>
-      </div>
-
-      <section className="card">
-        <h3>Question by question</h3>
-        <div className="q-list">
-          {session.questions.map((q, i) => (
-            <div key={q.id} className="q-item">
-              <button className="q-row" onClick={() => setOpen(open === q.id ? null : q.id)}>
-                <span className="q-index">{i + 1}</span>
-                <span className="q-text">{q.text}</span>
-                {q.answer ? <ScoreBadge score={q.answer.overall_score} /> : <span className="muted">Skipped</span>}
-              </button>
-              {open === q.id && q.answer && <FeedbackPanel answer={q.answer} />}
-            </div>
-          ))}
+      <section className="panel" ref={ref} style={{ marginBottom: 24 }}>
+        <div className="verdict">
+          <ScoreCircle score={overall} drawn={inView} />
+          <div style={{ maxWidth: '52ch' }}>
+            <h2>{overall >= 7.5 ? 'Interview ready on these questions.' : overall >= 6 ? 'Solid. A few habits to fix.' : 'Worth another round of practice.'}</h2>
+            <p className="muted">Your strongest skill is {sorted[sorted.length - 1]}. Focus next on {sorted[0]}{sorted[1] ? ` and ${sorted[1]}` : ''}.</p>
+          </div>
         </div>
       </section>
+
+      <div className="two-col" style={{ marginBottom: 24 }}>
+        <section className="panel">
+          <h3>Skills</h3>
+          <p className="sub">{before ? 'Compared with your previous session.' : 'Average across your answers, out of 10.'}</p>
+          <RadarChart now={skills} before={before} />
+        </section>
+        <section className="panel">
+          <h3>Report card</h3>
+          <p className="sub">Weakest first</p>
+          <table className="card-table">
+            <thead><tr><th scope="col">Skill</th><th scope="col">Score</th><th scope="col">Coach's comment</th></tr></thead>
+            <tbody>
+              {sorted.map((k) => (
+                <tr key={k}>
+                  <td style={{ textTransform: 'capitalize' }}>{k}</td>
+                  <td className={`score ${tone(skills[k])}`}>{skills[k].toFixed(1)}</td>
+                  <td className="comment">{COMMENT[k][skills[k] < 5.5 ? 0 : skills[k] < 7.5 ? 1 : 2]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      {(voiced.length > 0 || session.mock_metrics) && (
+        <section className="panel" style={{ marginBottom: 24 }}>
+          <h3>How you sounded</h3>
+          <p className="sub">Across {voiced.length} spoken answer{voiced.length === 1 ? '' : 's'}</p>
+          <div className="voice-facts" style={{ marginTop: 0 }}>
+            {voiced.length > 0 && <>
+              <span className="fact">Pace <b>{Math.round(avg(voiced.map((q) => q.answer!.voice_metrics!.wpm)))}</b> words per minute</span>
+              <span className="fact"><b>{voiced.reduce((n, q) => n + q.answer!.voice_metrics!.filler_count, 0)}</b> filler words</span>
+              <span className="fact"><b>{voiced.reduce((n, q) => n + q.answer!.voice_metrics!.pauses.length, 0)}</b> long pauses</span>
+              <span className="fact">Delivery <b>{avg(voiced.map((q) => q.answer!.voice_metrics!.voice_score)).toFixed(1)}</b> / 10</span>
+            </>}
+            {session.mock_metrics?.eye_contact_pct != null && (
+              <span className="fact">Facing the camera <b>{Math.round(session.mock_metrics.eye_contact_pct)}%</b> of the time</span>
+            )}
+          </div>
+        </section>
+      )}
+
+      <div className="two-col" style={{ marginBottom: 24, alignItems: 'start' }}>
+        <section className="panel">
+          <h3>Practise next</h3>
+          <p className="sub">Tick them off as you go.</p>
+          <ul className="todo">
+            {todo.map((t, i) => <li key={i}><label><input type="checkbox" /><span>{t}</span></label></li>)}
+          </ul>
+        </section>
+        <section className="panel">
+          <h3>Question by question</h3>
+          <p className="sub">Open any question to see its marked-up answer.</p>
+          <div className="qlist">
+            {session.questions.map((q, i) => (
+              <div className="qitem" key={q.id}>
+                <button type="button" aria-expanded={open === q.id} onClick={() => setOpen(open === q.id ? null : q.id)} disabled={!q.answer}>
+                  <span className="num">{i + 1}</span>
+                  <span>{q.text}</span>
+                  {q.answer ? <span className={`hand`} style={{ fontSize: 26, fontWeight: 700, color: q.answer.overall_score < 5.5 ? 'var(--pen)' : 'var(--accent)' }}>{q.answer.overall_score.toFixed(1)}</span> : <span className="muted">Skipped</span>}
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      {open && session.questions.find((q) => q.id === open)?.answer && (
+        <section>
+          <h3 style={{ fontSize: 22, marginBottom: 14 }}>{session.questions.find((q) => q.id === open)!.text}</h3>
+          <FeedbackView answer={session.questions.find((q) => q.id === open)!.answer!} />
+        </section>
+      )}
     </div>
   )
 }

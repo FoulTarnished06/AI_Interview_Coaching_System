@@ -10,6 +10,12 @@ class SessionCreate(BaseModel):
     difficulty: str = Field(default="Medium", max_length=20)
     model_id: str = Field(max_length=100)
     question_count: int = Field(default=5, ge=1, le=10)
+    mode: str = Field(default="practice", pattern="^(practice|mock)$")
+
+
+class MockMetrics(BaseModel):
+    eye_contact_pct: float | None = Field(default=None, ge=0, le=100)
+    duration_sec: float = Field(default=0, ge=0, le=7200)
 
 
 class AnswerCreate(BaseModel):
@@ -20,6 +26,8 @@ class AnswerOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     text: str
+    source: str = "text"
+    voice_metrics: dict | None = None
     overall_score: float
     scores: dict[str, float]
     feedback: dict
@@ -49,6 +57,7 @@ class SessionOut(BaseModel):
     mode: str
     status: str
     created_at: datetime
+    mock_metrics: dict | None = None
     questions: list[QuestionOut]
 
 
@@ -59,6 +68,7 @@ class SessionSummary(BaseModel):
     round_type: str
     difficulty: str
     model_id: str
+    mode: str
     status: str
     created_at: datetime
     answered: int

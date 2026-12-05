@@ -5,13 +5,15 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import models  # noqa: F401  (registers tables)
 from .config import get_settings
-from .db import Base, engine
+from .db import upgrade_schema
 from .routers import meta, sessions
+from .services import speech
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    Base.metadata.create_all(bind=engine)
+    upgrade_schema()
+    speech.warm_up()
     yield
 
 

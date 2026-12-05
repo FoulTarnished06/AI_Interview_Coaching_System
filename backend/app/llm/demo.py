@@ -4,7 +4,7 @@ import re
 
 from .base import LLMProvider
 
-_FILLERS = re.compile(r"\b(um+|uh+|like|basically|actually|you know|sort of|kind of)\b", re.I)
+_FILLERS = re.compile(r"\b(um+|uh+|basically|actually|you know|sort of|kind of)\b", re.I)
 
 _SAMPLE_QUESTIONS = [
     ("Tell me about yourself and why you are interested in this role.", "hr",
@@ -67,7 +67,21 @@ class DemoProvider(LLMProvider):
         if not improvements:
             improvements.append("Add a measurable result, such as a number or percentage.")
 
+        annotations = []
+        for m in _FILLERS.finditer(answer):
+            annotations.append({"quote": m.group(0), "kind": "cut", "note": "Cut the filler"})
+        sentences = [x.strip() for x in re.split(r"(?<=[.!?])\s+", answer) if len(x.split()) >= 3]
+        with_number = next((x for x in sentences if re.search(r"\d", x)), None)
+        if with_number:
+            annotations.append({"quote": " ".join(with_number.split()[:15]), "kind": "strong",
+                                "note": "Good, a real number"})
+        vague = next((x for x in sentences if x != with_number and not re.search(r"\d", x)), None)
+        if vague:
+            annotations.append({"quote": " ".join(vague.split()[:12]), "kind": "vague",
+                                "note": "Make this specific"})
+
         return {
+            "annotations": annotations,
             "scores": scores,
             "strengths": ["You answered the question directly."] if words > 20 else
                          ["You attempted the question."],
