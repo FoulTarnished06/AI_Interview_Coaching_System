@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes, useParams } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
+import QuoteBackdrop from './components/QuoteBackdrop'
 import AppShell from './layout/AppShell'
 import Dashboard from './pages/Dashboard'
 import HistoryPage from './pages/HistoryPage'
@@ -25,7 +26,12 @@ function NotFound() {
 }
 
 export default function App() {
+  const { pathname } = useLocation()
+  // Not during the video call, where it would distract.
+  const quotes = !pathname.startsWith('/app/mock/')
   return (
+    <>
+    {quotes && <QuoteBackdrop />}
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/app/mock/:id" element={<MockPage />} />
@@ -45,5 +51,6 @@ export default function App() {
       <Route path="/mock/:id" element={<Redirect to={(p) => `/app/mock/${p.id}`} />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
+    </>
   )
 }

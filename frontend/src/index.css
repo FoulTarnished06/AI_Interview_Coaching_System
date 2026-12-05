@@ -107,6 +107,17 @@ button { cursor: pointer; }
 .center-note { padding: var(--sp-9) 0; text-align: center; color: var(--ink-2); }
 .lead { font-size: var(--fs-md); color: var(--ink-2); max-width: 40ch; }
 
+/* ---------- Quotes drifting diagonally behind the page ---------- */
+.quote-backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; user-select: none; }
+.quote-plane { position: absolute; inset: -60% -40%; display: flex; flex-direction: column; justify-content: space-around; transform: rotate(-14deg); }
+.quote-row { display: flex; gap: 72px; width: max-content; white-space: nowrap; animation: quote-drift linear infinite; }
+.quote-row span { font-size: 26px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); opacity: 0.055; }
+.quote-row span.hand { font-family: var(--hand); font-size: 34px; font-weight: 700; color: var(--accent); opacity: 0.08; }
+.quote-row:nth-child(even) span { font-size: 21px; }
+[data-theme='evening'] .quote-row span { color: var(--accent); opacity: 0.06; }
+[data-theme='evening'] .quote-row span.hand { color: var(--good); opacity: 0.07; }
+@keyframes quote-drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
 /* ---------- Buttons and controls ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: 48px; padding: 0 var(--sp-5); border-radius: 999px; font-weight: 600; font-size: var(--fs-base); text-decoration: none; border: 1.5px solid transparent; transition: transform 0.15s ease, background-color 0.2s, border-color 0.2s; white-space: nowrap; }
 .btn:active { transform: scale(0.97); }
