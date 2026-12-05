@@ -1,0 +1,140 @@
+INTERVIEW COACH: HOW TO RUN IT ON YOUR LAPTOP
+=============================================
+
+Quick version (Windows)
+-----------------------
+1. Install Python, Node.js and Git (see "What you need" below).
+2. Open PowerShell in the project folder and run:
+
+     powershell -ExecutionPolicy Bypass -File setup.ps1
+
+3. Then start the app:
+
+     powershell -ExecutionPolicy Bypass -File start.ps1
+
+The app opens at http://localhost:5173 in your browser.
+
+On macOS or Linux, use "bash setup.sh" and then "bash start.sh" instead.
+
+
+WHAT YOU NEED FIRST
+-------------------
+Install these three programs once. The setup script checks for them.
+
+1. Python 3.11 or later
+   Download: https://www.python.org/downloads/
+   On Windows, tick "Add python.exe to PATH" during installation.
+   Check it worked:  python --version
+
+2. Node.js 20 or later (the LTS version)
+   Download: https://nodejs.org/
+   Check it worked:  node --version
+
+3. Git
+   Download: https://git-scm.com/downloads
+   Check it worked:  git --version
+
+Also needed:
+- About 2 GB of free disk space (packages plus the two speech models).
+- Internet for the first setup.
+- Chrome or Edge, for the microphone and camera features.
+
+
+GET THE PROJECT
+---------------
+   git clone https://github.com/FoulTarnished06/AI_Interview_Coaching_System.git
+   cd AI_Interview_Coaching_System
+
+
+WHAT THE SETUP SCRIPT INSTALLS
+------------------------------
+setup.ps1 (or setup.sh) does all of this in one go:
+
+1. Creates a private Python environment in backend\.venv
+2. Installs the backend packages listed in backend\requirements.txt:
+     fastapi, uvicorn          web server for the API
+     sqlalchemy, psycopg       database (PostgreSQL, or a local SQLite file)
+     pydantic, pydantic-settings, python-dotenv   settings and data checks
+     openai, anthropic         AI model providers
+     faster-whisper            speech to text, runs on your laptop
+     kokoro-onnx, soundfile    the interviewer's natural voice, runs on your laptop
+     numpy, python-multipart   audio analysis and file uploads
+3. Creates backend\.env from backend\.env.example (only if it doesn't exist yet)
+4. Downloads the two speech models, about 500 MB, only once:
+     Whisper "base.en"  (speech to text, about 150 MB)
+     Kokoro v1.0        (interviewer voice, about 350 MB, saved in backend\models)
+   To skip this and download them on first use instead, add -SkipModels:
+     powershell -ExecutionPolicy Bypass -File setup.ps1 -SkipModels
+5. Installs the frontend packages listed in frontend\package.json:
+     react, react-dom, react-router-dom   the user interface
+     @mediapipe/tasks-vision              face tracking in the mock interview
+     @fontsource fonts                    Familjen Grotesk, Caveat, JetBrains Mono
+     vite, typescript                     build tools
+
+
+ADD YOUR KEYS (OPTIONAL BUT RECOMMENDED)
+----------------------------------------
+Open backend\.env in any text editor and fill in what you have.
+Never share this file or upload it to GitHub; it is already ignored by Git.
+
+  DATABASE_URL=        Free PostgreSQL link from https://neon.com
+                       Leave empty to save everything in a local file instead.
+  OPENAI_API_KEY=      For GPT models and the most natural interviewer voice.
+  GEMINI_API_KEY=      For Google Gemini models.
+  GROQ_API_KEY=        For Llama models on Groq (free tier).
+  ANTHROPIC_API_KEY=   For Claude models.
+  OLLAMA_ENABLED=true  Only if you run local models with Ollama.
+
+Without any key the app still works in "Demo mode", which gives sample
+questions and simple rule-based feedback. Restart the app after editing .env.
+
+
+START AND STOP
+--------------
+Start:  powershell -ExecutionPolicy Bypass -File start.ps1
+        Two windows open (backend and frontend) and the browser opens the app.
+Stop:   Close both windows.
+
+Addresses:
+  App:          http://localhost:5173
+  API:          http://localhost:8000
+  API docs:     http://localhost:8000/docs
+
+
+DOING IT BY HAND (IF THE SCRIPTS DON'T RUN)
+-------------------------------------------
+Terminal 1, backend:
+   cd backend
+   python -m venv .venv
+   .venv\Scripts\activate            (macOS/Linux: source .venv/bin/activate)
+   pip install -r requirements.txt
+   copy .env.example .env            (macOS/Linux: cp .env.example .env)
+   uvicorn app.main:app --port 8000
+
+Terminal 2, frontend:
+   cd frontend
+   npm install
+   npm run dev
+
+
+COMMON PROBLEMS
+---------------
+"running scripts is disabled on this system"
+   Use the full command shown above, starting with
+   powershell -ExecutionPolicy Bypass -File ...
+
+"python is not recognized" or "node is not recognized"
+   Reinstall it and make sure it is added to PATH, then open a new terminal.
+
+"Can't reach the server" in the app
+   The backend is not running. Start it again with start.ps1.
+
+The first spoken answer or interviewer line is slow
+   The speech models are loading or downloading. After the first time it is quick.
+
+Microphone or camera doesn't work
+   Use Chrome or Edge, open http://localhost:5173 (not an IP address),
+   and allow microphone and camera access when the browser asks.
+
+Port already in use
+   Another copy is running. Close the old backend and frontend windows first.

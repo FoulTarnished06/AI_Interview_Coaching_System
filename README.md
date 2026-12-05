@@ -59,6 +59,17 @@ A model is selectable once its key is set. To add or change models, edit `backen
 
 ## Running locally
 
+**Quickest way (Windows):** from the project folder run
+
+```
+powershell -ExecutionPolicy Bypass -File setup.ps1
+powershell -ExecutionPolicy Bypass -File start.ps1
+```
+
+On macOS or Linux use `bash setup.sh` and `bash start.sh`. Full instructions, the list of dependencies and fixes for common problems are in [HOW_TO_RUN.txt](HOW_TO_RUN.txt).
+
+### Step by step
+
 You need Python 3.11 or later and Node.js 20 or later.
 
 ### 1. Backend
