@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     # Local speech-to-text model: tiny.en, base.en (default), small.en. Bigger is slower but more accurate.
     whisper_model: str = "base.en"
 
+    # Interviewer voice: auto (OpenAI if a key is set, then the free local Kokoro voice), openai, kokoro or browser
+    tts_engine: str = "auto"
+
     @property
     def sqlalchemy_url(self) -> str:
         url = self.database_url.strip()

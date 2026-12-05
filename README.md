@@ -16,14 +16,21 @@ An AI interview coach that interviews you on your own resume, challenges your an
 - A timeline of the answer showing where the pauses and filler words happened
 
 **Mock interview mode**
-- An illustrated interviewer reads each question aloud
+- Feels like a video call: choose Asha or Arjun as your interviewer, with their camera on (an illustrated, lip-synced portrait) or voice only
+- The interviewer reads each question aloud in a natural voice, with captions
 - You answer on camera; the camera checks how often you face the screen (video is never recorded or uploaded)
 - One full report at the end
+
+**Interviewer voice**
+- OpenAI's `gpt-4o-mini-tts` voice when an OpenAI key is set
+- Otherwise Kokoro, a free natural voice model that runs on your laptop
+- If neither is available, the browser's most natural voice
 
 **Reports and progress**
 - Report card by skill, a skills chart compared with your previous session, and what to practise next
 - Progress chart across sessions
 - Light (Linen) and dark (Evening) themes
+- A landing page at `/` that explains the product; the app itself lives at `/app`
 
 **Planned**
 - Questions based on your uploaded resume, and follow-up questions
@@ -47,6 +54,7 @@ A model is selectable once its key is set. To add or change models, edit `backen
 - **Backend:** Python, FastAPI, SQLAlchemy
 - **Database:** PostgreSQL on Neon (falls back to a local SQLite file when no database URL is set)
 - **Speech to text:** faster-whisper, running locally
+- **Text to speech:** OpenAI `gpt-4o-mini-tts`, or Kokoro running locally
 - **Face tracking:** MediaPipe Face Landmarker, running in the browser
 
 ## Running locally
@@ -67,7 +75,7 @@ uvicorn app.main:app --reload --port 8000
 
 Open `backend/.env` and add your database URL and the API keys you have. API docs are at http://localhost:8000/docs.
 
-The first time the backend starts, it downloads the speech-to-text model (about 150 MB). Spoken answers take a few seconds to analyse after that.
+The first time the backend starts, it downloads the speech-to-text model (about 150 MB) and the Kokoro voice model (about 350 MB, into `backend/models/`). After that, spoken answers take a few seconds to analyse, and each interviewer line is generated once and then cached.
 
 ### 2. Frontend
 
@@ -100,7 +108,8 @@ backend/
     models.py     database tables
 frontend/
   src/
-    pages/        home, setup, practice, mock interview, report and progress screens
-    components/   marked-up answer, voice timeline, charts and the interviewer
+    pages/        landing, app home, setup, practice, mock interview, report and progress
+    components/   marked-up answer, voice timeline, charts and the interviewers
+    layout/       app header, theme switch and phone menu
 docs/design/      design plans and the clickable mockups
 ```

@@ -1,4 +1,8 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException, Response
+from fastapi.concurrency import run_in_threadpool
+from pydantic import BaseModel, Field
+
+from ..services import voice
 
 from ..llm.registry import list_models
 
@@ -26,6 +30,26 @@ def health():
 def options():
     return {"fields": FIELDS, "companies": COMPANIES, "round_types": ROUND_TYPES,
             "difficulties": DIFFICULTIES}
+
+
+class SpeakRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=800)
+    persona: str = Field(default="asha", pattern="^(asha|arjun)$")
+
+
+@router.get("/voice")
+def voice_status():
+    return {"engines": voice.engines(), "personas": list(voice.PERSONAS)}
+
+
+@router.post("/speak")
+async def speak(body: SpeakRequest):
+    """The interviewer's voice for one line. 503 means: use the browser's own voice."""
+    try:
+        audio, mime, engine = await run_in_threadpool(voice.synthesise, body.text, body.persona)
+    except voice.VoiceError as exc:
+        raise HTTPException(503, f"No natural voice available: {exc}") from exc
+    return Response(audio, media_type=mime, headers={"X-Voice-Engine": engine, "Cache-Control": "private, max-age=86400"})
 
 
 @router.get("/models")

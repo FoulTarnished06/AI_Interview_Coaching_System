@@ -72,7 +72,7 @@ export default function SetupPage() {
     setLoading(true)
     try {
       const s = await api.createSession({ ...form, mode })
-      navigate(mode === 'mock' ? `/mock/${s.id}` : `/session/${s.id}`)
+      navigate(mode === 'mock' ? `/app/mock/${s.id}` : `/app/session/${s.id}`)
     } catch (err) {
       setError((err as Error).message)
       setLoading(false)

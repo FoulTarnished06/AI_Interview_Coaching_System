@@ -9,6 +9,8 @@ __pycache__/
 .venv/
 venv/
 *.db
+.cache/
+backend/models/
 
 # Node
 node_modules/

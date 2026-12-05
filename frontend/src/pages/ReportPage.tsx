@@ -44,7 +44,7 @@ export default function ReportPage() {
       <div className="wrap page-body empty">
         <h2>No answers yet</h2>
         <p>Answer at least one question to see your report.</p>
-        <Link className="btn primary" to={session.mode === 'mock' ? `/mock/${session.id}` : `/session/${session.id}`}>Start answering</Link>
+        <Link className="btn primary" to={session.mode === 'mock' ? `/app/mock/${session.id}` : `/app/session/${session.id}`}>Start answering</Link>
       </div>
     )
   }
@@ -69,8 +69,8 @@ export default function ReportPage() {
           <p className="muted">{session.round_type} round, {session.difficulty.toLowerCase()}, {answered.length} of {session.questions.length} answered</p>
         </div>
         <div className="row" style={{ marginTop: 0 }}>
-          <Link className="btn ghost" to={session.mode === 'mock' ? `/mock/${session.id}` : `/session/${session.id}`}>Back to questions</Link>
-          <Link className="btn primary" to="/new">Practise again</Link>
+          <Link className="btn ghost" to={session.mode === 'mock' ? `/app/mock/${session.id}` : `/app/session/${session.id}`}>Back to questions</Link>
+          <Link className="btn primary" to="/app/new">Practise again</Link>
         </div>
       </div>
 

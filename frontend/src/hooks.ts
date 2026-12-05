@@ -146,3 +146,23 @@ export function useRecorder() {
 
 export const formatTime = (s: number) =>
   `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+
+/** Small saved preferences, such as the chosen interviewer. */
+export function usePref<T extends string>(name: string, fallback: T): [T, (v: T) => void] {
+  const [value, setValue] = useState<T>(() => {
+    try {
+      return (localStorage.getItem(`coach-${name}`) as T) || fallback
+    } catch {
+      return fallback
+    }
+  })
+  const set = useCallback((v: T) => {
+    try {
+      localStorage.setItem(`coach-${name}`, v)
+    } catch {
+      /* not saved, still used for this visit */
+    }
+    setValue(v)
+  }, [name])
+  return [value, set]
+}

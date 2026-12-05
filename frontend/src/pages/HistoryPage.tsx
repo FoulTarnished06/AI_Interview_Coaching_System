@@ -29,7 +29,7 @@ export default function HistoryPage() {
       <div className="wrap page-body empty">
         <h2>Start your first interview</h2>
         <p>Your sessions and progress show up here.</p>
-        <Link className="btn primary" to="/new">Start practising</Link>
+        <Link className="btn primary" to="/app/new">Start practising</Link>
       </div>
     )
   }
@@ -43,7 +43,7 @@ export default function HistoryPage() {
           <h1>Your progress</h1>
           <p className="muted">{sessions.length} interview{sessions.length === 1 ? '' : 's'} so far</p>
         </div>
-        <Link className="btn primary" to="/new">New interview</Link>
+        <Link className="btn primary" to="/app/new">New interview</Link>
       </div>
 
       {scored.length > 0 && (
@@ -69,7 +69,7 @@ export default function HistoryPage() {
             </div>
             <div className="actions">
               {s.average_score !== null && <span className="hand" style={{ fontSize: 28, fontWeight: 700, color: 'var(--accent)' }}>{s.average_score.toFixed(1)}</span>}
-              <Link className="btn ghost small" to={s.answered ? `/session/${s.id}/report` : s.mode === 'mock' ? `/mock/${s.id}` : `/session/${s.id}`}>
+              <Link className="btn ghost small" to={s.answered ? `/app/session/${s.id}/report` : s.mode === 'mock' ? `/app/mock/${s.id}` : `/app/session/${s.id}`}>
                 {s.answered ? 'Open report' : 'Continue'}
               </Link>
               <button className="btn ghost small danger" type="button" onClick={() => remove(s)}>Delete</button>
