@@ -1,38 +1,40 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api, type Mode, type ModelOption, type Options } from '../api'
+import Avatar, { PERSONAS, type Persona } from '../components/Avatar'
+import { SentenceCombo, SentenceSelect } from '../components/SentenceField'
+import { usePref } from '../hooks'
 
-/** A dropdown that sits inside a sentence and is only as wide as its chosen option. */
-function Blank({ label, value, onChange, children }: {
-  label: string
-  value: string
-  onChange: (v: string) => void
-  children: React.ReactNode
-}) {
-  const ref = useRef<HTMLSelectElement>(null)
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const fit = () => {
-      const probe = document.createElement('span')
-      const cs = getComputedStyle(el)
-      probe.style.cssText = `position:absolute;visibility:hidden;white-space:pre;font:${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily};letter-spacing:${cs.letterSpacing}`
-      probe.textContent = el.options[el.selectedIndex]?.text ?? ''
-      document.body.append(probe)
-      el.style.width = `${probe.getBoundingClientRect().width + 30}px`
-      probe.remove()
-    }
-    fit()
-    void document.fonts.ready.then(fit)
-    addEventListener('resize', fit)
-    return () => removeEventListener('resize', fit)
-  }, [value, children])
-  return (
-    <select ref={ref} className="blank" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
-      {children}
-    </select>
-  )
+const ROUND_INFO: Record<string, string> = {
+  Mixed: 'A mix of HR, technical and behavioural questions',
+  HR: 'Motivation, background and fit with the company',
+  Technical: 'Concepts, problem solving and trade-offs',
+  Behavioural: 'Real situations from your past, answered with STAR',
 }
+
+const TECHNICAL: Record<string, string> = {
+  'Software Engineering': 'How would you design a URL shortener that handles a billion links?',
+  'Web Development': 'What happens between typing a URL and seeing the page?',
+  'Data Science': 'How would you explain overfitting to a non-technical manager?',
+  'AI / Machine Learning': 'How would you evaluate a model that classifies support tickets?',
+  'Cloud / DevOps': 'How would you release a change with zero downtime?',
+  Cybersecurity: 'An employee reports a phishing email. What do you do first?',
+  'Product Management': 'Three teams want different features this quarter. How do you decide?',
+  'Business Analyst': 'Sales dropped 15% last month. How would you find out why?',
+  'UI / UX Design': 'Tell me about a design decision you changed after user testing.',
+  Marketing: 'How would you launch a product with almost no budget?',
+  Finance: 'How would you decide whether a project is worth investing in?',
+  'Human Resources': 'How would you handle a conflict between two team members?',
+}
+
+function sampleQuestion(field: string, round: string, company: string) {
+  const hr = `Why do you want to work at ${company.trim() || 'this company'}?`
+  const behavioural = 'Tell me about a time you disagreed with a teammate.'
+  const technical = TECHNICAL[field] ?? 'Walk me through a project you are proud of.'
+  return round === 'HR' ? hr : round === 'Behavioural' ? behavioural : round === 'Technical' ? technical : technical
+}
+
+const LEVELS = ['Easy', 'Medium', 'Hard']
 
 export default function SetupPage() {
   const navigate = useNavigate()
@@ -41,6 +43,7 @@ export default function SetupPage() {
   const [models, setModels] = useState<ModelOption[]>([])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [persona] = usePref<Persona>('persona', 'asha')
   const urlMode: Mode = params.get('mode') === 'mock' ? 'mock' : 'practice'
   const [mode, setMode] = useState<Mode>(urlMode)
   const [lastUrlMode, setLastUrlMode] = useState(urlMode)
@@ -83,60 +86,96 @@ export default function SetupPage() {
     return <div className="wrap page-body">{error ? <p className="error">{error}</p> : <p className="center-note">Loading…</p>}</div>
   }
 
+  const minutes = Math.round(form.question_count * (mode === 'mock' ? 3 : 2.5))
+  const level = LEVELS.indexOf(form.difficulty) + 1
+
   return (
     <div className="wrap page-body">
-      <form className="setup" onSubmit={start}>
-        <h1>What are you practising for?</h1>
-        <p className="lead">Fill in the blanks. Questions follow that company's usual interview style, and a coach marks up every answer.</p>
+      <div className="setup-layout">
+        <form className="setup" onSubmit={start}>
+          <h1>What are you practising for?</h1>
+          <p className="lead">Pick how you want to practise, then fill in the blanks.</p>
 
-        <div className="mode-switch" role="group" aria-label="How do you want to practise?">
-          <button type="button" aria-pressed={mode === 'practice'} onClick={() => setMode('practice')}>Practice, one question at a time</button>
-          <button type="button" aria-pressed={mode === 'mock'} onClick={() => setMode('mock')}>Mock interview on camera</button>
-        </div>
+          <div className="mode-cards" role="radiogroup" aria-label="How do you want to practise?">
+            <button type="button" role="radio" aria-checked={mode === 'practice'} className="mode-card" onClick={() => setMode('practice')}>
+              <span className="mode-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>
+              </span>
+              <span>
+                <strong>Practice</strong>
+                <span>One question at a time, with feedback after each answer</span>
+              </span>
+            </button>
+            <button type="button" role="radio" aria-checked={mode === 'mock'} className="mode-card" onClick={() => setMode('mock')}>
+              <span className="mode-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="6" width="14" height="12" rx="2" /><path d="M16 10l6-3v10l-6-3z" /></svg>
+              </span>
+              <span>
+                <strong>Mock interview</strong>
+                <span>A full interview on camera, with one report at the end</span>
+              </span>
+            </button>
+          </div>
 
-        <p className="sentence">
-          I'm interviewing for{' '}
-          <Blank label="Role" value={form.field} onChange={(v) => set('field', v)}>
-            {options.fields.map((f) => <option key={f}>{f}</option>)}
-          </Blank>{' '}
-          at{' '}
-          <input className="blank" aria-label="Company" list="companies" placeholder="any company" maxLength={100}
-            value={form.company} onChange={(e) => set('company', e.target.value)} />
-          <datalist id="companies">{options.companies.map((c) => <option key={c} value={c} />)}</datalist>, in{' '}
-          <Blank label="Round type" value={form.round_type} onChange={(v) => set('round_type', v)}>
-            {options.round_types.map((r) => <option key={r} value={r}>{r === 'HR' ? 'an HR' : `a ${r.toLowerCase()}`}</option>)}
-          </Blank>{' '}
-          round. Make it{' '}
-          <Blank label="Difficulty" value={form.difficulty} onChange={(v) => set('difficulty', v)}>
-            {options.difficulties.map((d) => <option key={d} value={d}>{d.toLowerCase()}</option>)}
-          </Blank>
-          , give me{' '}
-          <Blank label="Number of questions" value={String(form.question_count)} onChange={(v) => set('question_count', Number(v))}>
-            {[3, 4, 5, 6, 8, 10].map((n) => <option key={n} value={n}>{n}</option>)}
-          </Blank>{' '}
-          questions, and use{' '}
-          <Blank label="AI model" value={form.model_id} onChange={(v) => set('model_id', v)}>
-            {models.map((m) => (
-              <option key={m.id} value={m.id} disabled={!m.available}>
-                {m.label}{m.available ? '' : ' (add key)'}
-              </option>
-            ))}
-          </Blank>
-          .
-        </p>
-
-        {error && <p className="error" style={{ marginTop: 20 }}>{error}</p>}
-
-        <div className="actions">
-          <button className="btn primary" type="submit" disabled={loading}>
-            {loading ? 'Writing your questions…' : mode === 'mock' ? 'Start mock interview' : 'Start practice'}
-          </button>
-          <p className="hint">
-            {model?.note}
-            {model && !model.available ? ' Add its API key to backend/.env to use it.' : ''}
+          <p className="sentence">
+            I'm interviewing for{' '}
+            <SentenceSelect label="Role" value={form.field} onChange={(v) => set('field', v)}
+              options={options.fields.map((f) => ({ value: f, label: f }))} />{' '}
+            at{' '}
+            <SentenceCombo label="Company" value={form.company} placeholder="any company"
+              suggestions={options.companies} onChange={(v) => set('company', v)} />, in{' '}
+            <SentenceSelect label="Round type" value={form.round_type} onChange={(v) => set('round_type', v)}
+              options={options.round_types.map((r) => ({ value: r, label: r === 'HR' ? 'an HR' : `a ${r.toLowerCase()}`, hint: ROUND_INFO[r] }))} />{' '}
+            round. Make it{' '}
+            <SentenceSelect label="Difficulty" value={form.difficulty} onChange={(v) => set('difficulty', v)}
+              options={options.difficulties.map((d) => ({ value: d, label: d.toLowerCase() }))} />
+            , give me{' '}
+            <SentenceSelect label="Number of questions" value={String(form.question_count)} onChange={(v) => set('question_count', Number(v))}
+              options={[3, 4, 5, 6, 8, 10].map((n) => ({ value: String(n), label: String(n) }))} />{' '}
+            questions, and use{' '}
+            <SentenceSelect label="AI model" value={form.model_id} onChange={(v) => set('model_id', v)}
+              options={models.map((m) => ({ value: m.id, label: m.label, disabled: !m.available, hint: m.available ? m.note : 'Add its API key to backend/.env' }))} />
+            .
           </p>
-        </div>
-      </form>
+
+          {error && <p className="error">{error}</p>}
+
+          <div className="actions">
+            <button className="btn primary" type="submit" disabled={loading}>
+              {loading ? 'Writing your questions…' : mode === 'mock' ? 'Start mock interview' : 'Start practice'}
+            </button>
+            <p className="hint">Questions follow the company's usual interview style. They aren't leaked questions.</p>
+          </div>
+        </form>
+
+        <aside className="ticket" aria-label="Your session">
+          <div className="ticket-art">
+            {mode === 'mock' ? (
+              <div className="ticket-face"><Avatar persona={persona} /></div>
+            ) : (
+              <div className="ticket-note">
+                <p><span className="mk-demo">we compared both</span> and picked the faster one.</p>
+                <p className="hand">Say how much faster</p>
+              </div>
+            )}
+          </div>
+          <div className="ticket-body">
+            <p className="muted small">{mode === 'mock' ? `Mock interview with ${PERSONAS[persona].name}` : 'Practice session'}</p>
+            <p className="ticket-big"><span className="num">{form.question_count}</span> questions, <span className="num">~{minutes}</span> minutes</p>
+            <dl className="ticket-rows">
+              <div><dt>Role</dt><dd>{form.field}</dd></div>
+              <div><dt>Style</dt><dd>{form.company.trim() ? `${form.company.trim()}` : 'Any company'}</dd></div>
+              <div><dt>Round</dt><dd>{ROUND_INFO[form.round_type]}</dd></div>
+              <div><dt>Difficulty</dt><dd><span className="meter" aria-label={`${form.difficulty}, level ${level} of 3`}>{[1, 2, 3].map((n) => <i key={n} className={n <= level ? 'on' : ''} />)}</span>{form.difficulty}</dd></div>
+              <div><dt>Coach</dt><dd>{model?.label ?? '–'}</dd></div>
+            </dl>
+            <div className="ticket-sample">
+              <p className="muted small">A question you might get</p>
+              <p key={`${form.field}${form.round_type}${form.company}`} className="sample-q">“{sampleQuestion(form.field, form.round_type, form.company)}”</p>
+            </div>
+          </div>
+        </aside>
+      </div>
     </div>
   )
 }

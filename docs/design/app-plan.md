@@ -107,3 +107,47 @@ The backend produces each question's audio and caches it. It uses OpenAI's voice
 - **Avatar:** the first version was flat geometric shapes. It now uses an editorial illustration style. A photo-real "talking photo" was rejected because a moving mouth on a photo looks uncanny.
 - **Call screen:** the first version kept the site header on top of a dark screen. The call is now full screen with its own bar, like a real meeting app.
 - **Avoided:** all-caps labels, dot-separated meta text, arrows in buttons, identical shadowed cards, gradient decoration.
+
+## Revision 2: tech Evening theme, setup page
+
+**Feedback:** the dropdowns were plain browser menus, the practice/mock switch looked unstyled, the setup page was half empty, and Evening should feel more technical.
+
+### Evening becomes a night-shift studio
+
+| Role | Evening |
+|---|---|
+| Page | `#0B1020`, with a faint dot grid |
+| Surface | `#121A2E` |
+| Sunk | `#18213A` |
+| Ink | `#E8ECF8` |
+| Secondary ink | `#9AA6C4` |
+| Lines | `#22304D` |
+| Accent, electric periwinkle | `#8FA8FF` |
+| Red pen | `#FF7A8A` |
+| Green, teal | `#4FD8C4` |
+| Charts | this session `#7D93FF`, previous `#B98C35` (validated, all checks pass) |
+
+- **JetBrains Mono** for numbers that update live: timers, scores in tallies, counts, question progress. A readout, not decoration.
+- Accent buttons and focused controls get a soft glow; nothing else glows.
+- The video call uses the same navy palette, in both themes.
+- The coach's handwriting stays. It is the product's signature in both themes.
+
+**Review:** a near-black page with one acid-green accent is the default "tech" look. Evening uses a blue-black with a periwinkle accent and teal for good results, so it reads as technical without copying that template.
+
+### Setup page
+
+```
++--------------------------------------+------------------------+
+| What are you practising for?         | Your session (live)    |
+| [Practice card] [Mock interview card]| 5 questions, ~15 min   |
+| I'm interviewing for [role v] at     | Role, company, round   |
+| [company v], in [a mixed v] round... | Difficulty  ■■□        |
+| [Start practice]                     | A question you might   |
+|                                      | get: "..."             |
++--------------------------------------+------------------------+
+```
+
+- The blanks open a styled list under the word, with keyboard support, instead of the browser's menu.
+- The company blank suggests companies as you type.
+- Practice and mock interview are two cards with a short description, not plain buttons.
+- The preview card updates as you fill the sentence, so the empty half of the page shows what you are about to get.
