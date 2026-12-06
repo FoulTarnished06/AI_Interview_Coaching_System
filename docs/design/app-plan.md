@@ -151,3 +151,39 @@ The backend produces each question's audio and caches it. It uses OpenAI's voice
 - The company blank suggests companies as you type.
 - Practice and mock interview are two cards with a short description, not plain buttons.
 - The preview card updates as you fill the sentence, so the empty half of the page shows what you are about to get.
+
+## Revision 3: the client's references
+
+**Brief:** the pages still feel empty. Follow the reference site (dark, technical, framed panels on grid paper, a live product window in the hero, a four-step process row with drawn illustrations, mono labels) and use the two supplied palettes.
+
+### Palettes (from the client)
+
+Light, "elegant yet approachable": `#EDC7B7` peach, `#EEE2DC` blush, `#BAB2B5` mauve grey, `#123C69` imperial blue, `#AC3B61` ruby.
+
+| Role | Light | Dark |
+|---|---|---|
+| Page | `#EEE2DC` blush | `#0B0C10` smoky black |
+| Surface | `#F8F1EC` | `#12161C` |
+| Sunk / panel fill | `#E9D8CF` | `#1F2833` |
+| Ink | `#14304F` (imperial blue, deepened for text) | `#E8E9EA` |
+| Secondary ink | `#615C66` (mauve grey, darkened for contrast) | `#9DA2A7` (from `#C5C6C7`) |
+| Lines | `#DCCBC2` / `#BAB2B5` | `#1F2833` / `#2C3846` |
+| Accent | `#AC3B61` ruby | `#66FCF1` electric cyan |
+| Second accent | `#123C69` imperial blue | `#45A29E` teal |
+| Highlighter | `#EDC7B7` peach | amber at 24% |
+| Charts | `#AC3B61`, `#2F6FA8` (validated) | `#22A69E`, `#B8873F` (validated) |
+
+Dark, "striking and simple": `#0B0C10`, `#1F2833`, `#C5C6C7`, `#66FCF1`, `#45A29E`.
+
+### What fills the page
+
+- **Grid paper** behind everything, faint, in both themes, with the drifting quotes on top of it.
+- **Framed panels:** hairline border, grid texture inside, small crosshair marks in the corners, for illustrations and the product window.
+- **Mono labels:** `01 / PROCESS` above each landing section, `LIVE TRANSCRIPT` style labels inside the product window. Used because the reference uses them; numbered because the landing sections are read in order.
+- **Hero:** centred headline, then a large live product window: the interviewer on a call with a voice waveform, a transcript writing itself, the question list moving from NEXT to NOW to ASKED, and the coach's notes.
+- **Process row:** four framed cards, each with a small drawn illustration: set up, answer, coach marks, improve.
+- **FAQ** at the end of the landing page.
+- **App home:** a stats strip, a one-question warm-up you can start immediately, the two doors, focus, progress and recent sessions.
+- Wider pages (1320 px) so large screens are not mostly margin.
+
+**Review:** near-black with a single bright accent, mono labels and numbered sections are listed as generated-design defaults, but the client's references ask for exactly this, and the brief wins. To keep it ours: the coach's handwriting stays as the signature, the illustrations show this product (marked answers, voice timeline, interviewer), and the light theme uses the client's blush and ruby, not cream and terracotta.

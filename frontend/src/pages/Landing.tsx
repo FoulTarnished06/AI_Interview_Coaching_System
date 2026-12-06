@@ -1,26 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Answer, VoiceMetrics } from '../api'
 import Avatar, { PERSONAS, type Persona } from '../components/Avatar'
-import Bars from '../components/Bars'
 import { LineChart, RadarChart } from '../components/Charts'
+import Frame, { Label } from '../components/Frame'
 import { VoiceOnly } from '../components/Interviewer'
 import MarkedAnswer from '../components/MarkedAnswer'
+import ProductWindow from '../components/ProductWindow'
+import { STEPS, StepArt } from '../components/Steps'
 import { PaceGauge, VoiceTimeline } from '../components/VoicePanel'
-import { reducedMotion, useRecorder } from '../hooks'
 import Logo from '../layout/Logo'
 import ThemeToggle from '../layout/ThemeToggle'
 import { useScrollChrome } from '../layout/useScrollChrome'
 import { useInterviewerVoice } from '../voice'
 
-const QUESTIONS = [
-  'Tell me about a project you are proud of.',
-  'How would you explain an API to a non-technical friend?',
-  'Why do you want to work here?',
-  'Describe a time you missed a deadline.',
-]
 const COMPANIES = ['Google', 'Amazon', 'Microsoft', 'Infosys', 'TCS', 'Accenture', 'Flipkart', 'Deloitte', 'Adobe', 'Zomato', 'Wipro', 'Startups']
-const GREETING = "Hi, I'm Asha. Thanks for joining. Let's start with an easy one: tell me about a project you're proud of."
 
 const SAMPLE_TEXT = 'In my second year project, my teammate wanted Firebase but I suggested PostgreSQL because we needed joins. Um, basically we compared both for a day. We chose Postgres and cut our query time by 40%. It was a good learning experience for the whole team.'
 const SAMPLE: Answer = {
@@ -45,46 +38,13 @@ const SAMPLE_VOICE: VoiceMetrics = {
   tips: ['You used 4 filler words, most often "basically". Take a short silent breath instead.'],
 }
 
-function useTypewriter(paused: boolean) {
-  const [text, setText] = useState('')
-  const [typing, setTyping] = useState(false)
-  useEffect(() => {
-    if (paused) return
-    if (reducedMotion()) {
-      setText(QUESTIONS[0])
-      return
-    }
-    let alive = true
-    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
-    ;(async () => {
-      for (let qi = 0; alive; qi++) {
-        const q = QUESTIONS[qi % QUESTIONS.length]
-        setTyping(true)
-        for (let i = 1; i <= q.length && alive; i++) { setText(q.slice(0, i)); await wait(38) }
-        setTyping(false)
-        await wait(2800)
-        for (let i = q.length; i >= 0 && alive; i -= 2) { setText(q.slice(0, i)); await wait(12) }
-        await wait(300)
-      }
-    })()
-    return () => { alive = false }
-  }, [paused])
-  return { text, typing }
-}
-
-/** Sticky story: which step is in the middle of the screen. */
-function useActiveStep(count: number) {
-  const refs = useRef<(HTMLDivElement | null)[]>([])
-  const [active, setActive] = useState(0)
-  useEffect(() => {
-    const obs = new IntersectionObserver((entries) => {
-      entries.forEach((e) => e.isIntersecting && setActive(Number((e.target as HTMLElement).dataset.step)))
-    }, { rootMargin: '-45% 0px -45% 0px' })
-    refs.current.slice(0, count).forEach((el) => el && obs.observe(el))
-    return () => obs.disconnect()
-  }, [count])
-  return { refs, active }
-}
+const FAQ = [
+  ['Is it free?', 'Yes. Speech analysis and the interviewer voice run on your own laptop. AI scoring uses the model you choose; demo mode needs no key at all.'],
+  ['Are these real company questions?', 'No. Questions follow the usual interview style of that company and role. They are not leaked questions.'],
+  ['Is my video recorded?', 'Never. The camera only checks whether you face the screen, on your computer. Only your voice answers are sent for scoring.'],
+  ['Which AI models can I use?', 'OpenAI, Google Gemini, Llama on Groq, Anthropic Claude, or a local model with Ollama. Add a key and it appears in the list.'],
+  ['What roles are covered?', 'Twelve fields, from software engineering and data science to product, design, marketing, finance and HR, with HR, technical, behavioural or mixed rounds.'],
+]
 
 function Sample({ persona }: { persona: Persona }) {
   const voice = useInterviewerVoice(persona)
@@ -98,37 +58,18 @@ function Sample({ persona }: { persona: Persona }) {
   )
 }
 
+function SectionHead({ n, label, title, body }: { n: string; label: string; title: string; body: string }) {
+  return (
+    <div className="block-head">
+      <Label>{n} / {label}</Label>
+      <h2>{title}</h2>
+      <p>{body}</p>
+    </div>
+  )
+}
+
 export default function Landing() {
   const { bar, header } = useScrollChrome()
-  const voice = useInterviewerVoice('asha')
-  const [greeting, setGreeting] = useState(false)
-  const { text, typing } = useTypewriter(greeting)
-  const card = useRef<HTMLDivElement>(null)
-  const mic = useRecorder()
-  const { refs, active } = useActiveStep(3)
-  const [timer, setTimer] = useState(0)
-
-  useEffect(() => {
-    if (active !== 1) return
-    setTimer(0)
-    const t = window.setInterval(() => setTimer((s) => s + 1), 1000)
-    return () => window.clearInterval(t)
-  }, [active])
-
-  const tilt = (e: React.PointerEvent) => {
-    if (reducedMotion() || e.pointerType !== 'mouse' || !card.current) return
-    const r = card.current.getBoundingClientRect()
-    const x = (e.clientX - r.left) / r.width - 0.5
-    const y = (e.clientY - r.top) / r.height - 0.5
-    card.current.style.transform = `rotateY(${x * 6}deg) rotateX(${-y * 6}deg)`
-  }
-
-  async function hearAsha() {
-    if (voice.speaking) return voice.stop()
-    setGreeting(true)
-    await voice.speak(GREETING)
-    setGreeting(false)
-  }
 
   return (
     <div className="landing">
@@ -141,6 +82,7 @@ export default function Landing() {
             <a href="#feedback">Feedback</a>
             <a href="#voice">Voice</a>
             <a href="#interviewers">Interviewers</a>
+            <a href="#faq">FAQ</a>
           </nav>
           <div className="bar-end">
             <ThemeToggle />
@@ -151,45 +93,27 @@ export default function Landing() {
 
       <main>
         <section className="hero">
-          <div className="wrap hero-grid">
-            <div>
-              <h1>Rehearse the interview before it counts.</h1>
-              <p className="lead">Answer out loud to a real-sounding interviewer. A coach marks up every answer and shows you exactly what to fix.</p>
-              <div className="cta">
-                <Link className="btn primary" to="/app">Open the app</Link>
-                <Link className="btn ghost" to="/app/new?mode=mock">Try a mock interview</Link>
-              </div>
-              <ul className="proof">
-                <li><strong>12</strong> roles</li>
-                <li><strong>5</strong> skills scored per answer</li>
-                <li><strong>Free</strong> to run on your laptop</li>
-              </ul>
+          <div className="wrap hero-center">
+            <Label>AI interview practice</Label>
+            <h1>Rehearse the interview before it counts.</h1>
+            <p className="mono-sub">Mock interviews tailored to your role</p>
+            <p className="lead">Pick a role and a company style, answer out loud to a real-sounding interviewer, and get every answer marked up with exactly what to fix.</p>
+            <div className="cta">
+              <Link className="btn primary" to="/app">Open the app</Link>
+              <a className="btn ghost" href="#how">How it works</a>
             </div>
-            <div className="stage">
-              <div className="interview-card" ref={card} onPointerMove={tilt} onPointerLeave={() => card.current && (card.current.style.transform = '')}>
-                <div className="interviewer-row">
-                  <div className="portrait"><Avatar persona="asha" level={voice.level} /></div>
-                  <div className="bubble">
-                    <p className="who">Asha, your interviewer</p>
-                    <p className="q" aria-live="polite">
-                      {greeting ? GREETING : text}
-                      {!greeting && <span className={`caret${typing ? '' : ' idle'}`} aria-hidden="true" />}
-                    </p>
-                  </div>
-                </div>
-                <div className="card-actions">
-                  <button className="btn primary small" type="button" onClick={hearAsha}>
-                    {voice.speaking ? 'Stop' : 'Hear Asha ask a question'}
-                  </button>
-                  <button className="btn ghost small" type="button"
-                    onClick={() => (mic.state === 'recording' ? void mic.stop() : void mic.start())}>
-                    {mic.state === 'recording' ? 'Stop microphone' : 'Test your microphone'}
-                  </button>
-                </div>
-                <Bars analyser={mic.analyserRef} idle={mic.state !== 'recording'} />
-                <p className="mic-note">{mic.error || (mic.state === 'recording' ? 'Listening. Nothing is saved.' : 'Your microphone is only used when you press record.')}</p>
-              </div>
-            </div>
+          </div>
+          <div className="wrap hero-window">
+            <ProductWindow />
+          </div>
+          <div className="wrap">
+            <ul className="stat-strip">
+              <li><strong>12</strong><span>roles to practise</span></li>
+              <li><strong>4</strong><span>round types</span></li>
+              <li><strong>5</strong><span>skills scored per answer</span></li>
+              <li><strong>2</strong><span>interviewers, or voice only</span></li>
+              <li><strong>0</strong><span>videos recorded, ever</span></li>
+            </ul>
           </div>
           <div className="marquee" aria-label="Company interview styles">
             <p>Practise in the style of</p>
@@ -199,67 +123,30 @@ export default function Landing() {
 
         <section className="block" id="how">
           <div className="wrap">
-            <div className="block-head">
-              <h2>Three steps, ten minutes a day.</h2>
-              <p>Pick where you're interviewing, answer out loud, and read what the coach marked.</p>
-            </div>
-            <div className="story">
-              <div className="steps">
-                {[
-                  ['Pick the interview', 'Choose the role, the company style, the round and how hard it should be. Questions are written for that setting.'],
-                  ['Answer out loud', 'Speak like you would in the room. The coach listens for pace, pauses and filler words while it reads what you said.'],
-                  ['Read the coach\'s marks', 'Your own answer comes back marked up, with a stronger version written in your words.'],
-                ].map(([title, body], i) => (
-                  <div key={i} className={`step${active === i ? ' on' : ''}`} data-step={i} ref={(el) => { refs.current[i] = el }}>
-                    <span className="n">{i + 1}</span>
-                    <h3>{title}</h3>
-                    <p>{body}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="device-col" aria-hidden="true">
-                <div className="device">
-                  <div className="device-bar"><i /><i /><i /></div>
-                  <div className={`screen${active === 0 ? ' on' : ''}`}>
-                    <p className="muted small">New practice</p>
-                    <p className="fill">I'm interviewing for <b>Data Science</b> at <b>Amazon</b>, in a <b>behavioural</b> round. Make it <b>medium</b> with <b>5</b> questions.</p>
-                    <span className="btn primary">Start practice</span>
-                  </div>
-                  <div className={`screen${active === 1 ? ' on' : ''}`}>
-                    <p className="muted small">Question 2 of 5</p>
-                    <p className="screen-q">Tell me about a time you missed a deadline.</p>
-                    <p className="timer">00:{String(timer % 60).padStart(2, '0')}</p>
-                    <Bars count={40} />
-                  </div>
-                  <div className={`screen${active === 2 ? ' on' : ''}`}>
-                    <p className="muted small">Feedback</p>
-                    <p className="mini-marks"><mark>I took ownership of the delay</mark> and <s>um, kind of</s> told my lead early. <u>We shipped two days later with no bugs.</u></p>
-                    <p className="hand big-score">7.8<span>/10</span></p>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <SectionHead n="01" label="Process" title="How it works" body="Four steps to better interview answers, about ten minutes a day." />
+            <ol className="steps-grid">
+              {STEPS.map((s) => (
+                <li key={s.n}>
+                  <Frame className="step-art"><StepArt kind={s.art} /></Frame>
+                  <p className="step-n">{s.n}</p>
+                  <h3>{s.title}</h3>
+                  <p className="muted">{s.body}</p>
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
 
         <section className="block" id="feedback">
           <div className="wrap">
-            <div className="block-head">
-              <h2>Feedback that sits on your own words.</h2>
-              <p>No vague advice. The coach marks the exact sentence, explains why in the margin, and shows how it could sound.</p>
-            </div>
-            <div className="feedback-sheet">
-              <MarkedAnswer answer={SAMPLE} />
-            </div>
+            <SectionHead n="02" label="Feedback" title="Feedback that sits on your own words." body="No vague advice. The coach marks the exact sentence, explains why in the margin, and shows how it could sound." />
+            <div className="feedback-sheet"><MarkedAnswer answer={SAMPLE} /></div>
           </div>
         </section>
 
         <section className="block" id="voice">
           <div className="wrap">
-            <div className="block-head">
-              <h2>Hear how you sound, not only what you said.</h2>
-              <p>Spoken answers get a timeline of your pauses and filler words, and a pace check. It all runs on your own computer.</p>
-            </div>
+            <SectionHead n="03" label="Voice" title="Hear how you sound, not only what you said." body="Spoken answers get a timeline of pauses and filler words, and a pace check. It all runs on your own computer." />
             <div className="voice-grid">
               <VoiceTimeline m={SAMPLE_VOICE} />
               <PaceGauge wpm={SAMPLE_VOICE.wpm} />
@@ -269,21 +156,18 @@ export default function Landing() {
 
         <section className="block" id="interviewers">
           <div className="wrap">
-            <div className="block-head">
-              <h2>Choose who interviews you.</h2>
-              <p>Practise with Asha or Arjun on screen, or turn their camera off and answer to a voice, like a phone screen.</p>
-            </div>
+            <SectionHead n="04" label="Interviewers" title="Choose who interviews you." body="Practise with Asha or Arjun on screen, or turn their camera off and answer to a voice, like a phone screen." />
             <div className="people">
               {(['asha', 'arjun'] as const).map((p) => (
                 <article className="person" key={p}>
-                  <div className="person-face"><Avatar persona={p} /></div>
+                  <Frame className="person-face"><Avatar persona={p} /></Frame>
                   <h3>{PERSONAS[p].name}</h3>
                   <p className="muted">{PERSONAS[p].role}</p>
                   <Sample persona={p} />
                 </article>
               ))}
-              <article className="person dark">
-                <div className="person-face"><VoiceOnly persona="asha" /></div>
+              <article className="person">
+                <Frame className="person-face dark"><VoiceOnly persona="asha" /></Frame>
                 <h3>Voice only</h3>
                 <p className="muted">Camera off, like a phone screen</p>
               </article>
@@ -293,10 +177,7 @@ export default function Landing() {
 
         <section className="block" id="report">
           <div className="wrap">
-            <div className="block-head">
-              <h2>Watch yourself get better.</h2>
-              <p>Every session adds to your report. You see which skill is holding you back and how far you've come.</p>
-            </div>
+            <SectionHead n="05" label="Progress" title="Watch yourself get better." body="Every session adds to your report. You see which skill is holding you back and how far you've come." />
             <div className="charts-grid">
               <div className="panel">
                 <h3>Skills this session</h3>
@@ -313,11 +194,28 @@ export default function Landing() {
           </div>
         </section>
 
+        <section className="block" id="faq">
+          <div className="wrap faq-grid">
+            <SectionHead n="06" label="FAQ" title="Questions people ask" body="Still curious? Open the app and try a demo session, no key needed." />
+            <div className="faq">
+              {FAQ.map(([q, a]) => (
+                <details key={q}>
+                  <summary>{q}<span aria-hidden="true">+</span></summary>
+                  <p>{a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
         <section className="closing">
           <div className="wrap">
-            <h2>Walk in having already said it once.</h2>
-            <p>Your first practice takes about ten minutes.</p>
-            <Link className="btn primary" to="/app">Open the app</Link>
+            <Frame className="closing-frame">
+              <Label>Ready when you are</Label>
+              <h2>Walk in having already said it once.</h2>
+              <p>Your first practice takes about ten minutes.</p>
+              <Link className="btn primary" to="/app">Open the app</Link>
+            </Frame>
           </div>
         </section>
       </main>
