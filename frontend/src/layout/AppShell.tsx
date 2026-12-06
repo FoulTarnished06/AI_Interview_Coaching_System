@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, Outlet, useLocation } from 'react-router-dom'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../auth'
 import Logo from './Logo'
 import ThemeToggle from './ThemeToggle'
 import { useScrollChrome } from './useScrollChrome'
@@ -15,11 +16,16 @@ export default function AppShell() {
   const { bar, header } = useScrollChrome()
   const { pathname, search } = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [userOpen, setUserOpen] = useState(false)
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
   const mock = new URLSearchParams(search).get('mode') === 'mock'
+  const initials = (user?.name ?? '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()
 
   useEffect(() => {
     window.scrollTo(0, 0)
     setMenuOpen(false)
+    setUserOpen(false)
   }, [pathname, search])
 
   return (
@@ -38,6 +44,20 @@ export default function AppShell() {
           </nav>
           <div className="bar-end">
             <ThemeToggle />
+            <div className="user-menu" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setUserOpen(false) }}>
+              <button className="user-btn" type="button" aria-expanded={userOpen} aria-haspopup="menu" onClick={() => setUserOpen((o) => !o)}
+                aria-label={`Account menu for ${user?.name ?? 'you'}`}>
+                <span className="initials" aria-hidden="true">{initials}</span>
+              </button>
+              {userOpen && (
+                <div className="user-pop" role="menu">
+                  <p className="user-id"><strong>{user?.name}</strong><span>{user?.email}</span></p>
+                  <Link role="menuitem" to="/app/settings">Settings and interviewer</Link>
+                  <Link role="menuitem" to="/app/progress">Your progress</Link>
+                  <button role="menuitem" type="button" onClick={async () => { await logout(); navigate('/') }}>Log out</button>
+                </div>
+              )}
+            </div>
             <button className="menu-btn" type="button" aria-expanded={menuOpen} aria-controls="app-nav"
               aria-label={menuOpen ? 'Close menu' : 'Open menu'} onClick={() => setMenuOpen((o) => !o)}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
@@ -47,7 +67,7 @@ export default function AppShell() {
           </div>
         </div>
       </header>
-      <main>
+      <main id="main">
         <Outlet />
       </main>
       <footer className="site-footer">

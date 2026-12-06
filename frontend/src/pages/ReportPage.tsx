@@ -61,7 +61,7 @@ export default function ReportPage() {
   const todo = [...new Set(answered.flatMap((q) => q.answer!.feedback.improvements))].slice(0, 4)
 
   return (
-    <div className="wrap page-body">
+    <div className="wrap page-body report-page">
       <div className="report-head">
         <div>
           <p className="muted">{session.mode === 'mock' ? 'Mock interview' : 'Practice'} report</p>
@@ -70,6 +70,10 @@ export default function ReportPage() {
         </div>
         <div className="row" style={{ marginTop: 0 }}>
           <Link className="btn ghost" to={session.mode === 'mock' ? `/app/mock/${session.id}` : `/app/session/${session.id}`}>Back to questions</Link>
+          <button className="btn ghost" type="button" onClick={() => window.print()} title="Opens the print window. Choose Save as PDF as the printer.">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg>
+            Save as PDF
+          </button>
           <Link className="btn primary" to="/app/new">Practise again</Link>
         </div>
       </div>
@@ -141,7 +145,7 @@ export default function ReportPage() {
             {session.questions.map((q, i) => (
               <div className="qitem" key={q.id}>
                 <button type="button" aria-expanded={open === q.id} onClick={() => setOpen(open === q.id ? null : q.id)} disabled={!q.answer}>
-                  <span className="num">{i + 1}</span>
+                  <span className="num">{q.kind === 'follow_up' ? '↳' : session.questions.slice(0, i + 1).filter((x) => x.kind !== 'follow_up').length}</span>
                   <span>{q.text}</span>
                   {q.answer ? <span className={`hand`} style={{ fontSize: 26, fontWeight: 700, color: q.answer.overall_score < 5.5 ? 'var(--pen)' : 'var(--accent)' }}>{q.answer.overall_score.toFixed(1)}</span> : <span className="muted">Skipped</span>}
                 </button>
@@ -157,6 +161,21 @@ export default function ReportPage() {
           <FeedbackView answer={session.questions.find((q) => q.id === open)!.answer!} />
         </section>
       )}
+
+      {/* Only in the printed / PDF version: every answer with its main feedback. */}
+      <section className="print-only">
+        <h2>Answers and feedback</h2>
+        {session.questions.filter((q) => q.answer).map((q) => (
+          <article key={q.id} className="print-answer">
+            <h3>{q.kind === 'follow_up' ? 'Follow-up: ' : ''}{q.text} <span>{q.answer!.overall_score.toFixed(1)} / 10</span></h3>
+            <p className="print-text">{q.answer!.text}</p>
+            {q.answer!.feedback.strengths.length > 0 && <p><strong>Went well:</strong> {q.answer!.feedback.strengths.join(' ')}</p>}
+            {q.answer!.feedback.improvements.length > 0 && <p><strong>Work on:</strong> {q.answer!.feedback.improvements.join(' ')}</p>}
+            {q.answer!.voice_metrics && <p><strong>Delivery:</strong> {q.answer!.voice_metrics.wpm} words per minute, {q.answer!.voice_metrics.filler_count} filler words, {q.answer!.voice_metrics.pauses.length} long pauses.</p>}
+          </article>
+        ))}
+        <p className="print-foot">Interview Coach report, {new Date().toLocaleDateString()}</p>
+      </section>
     </div>
   )
 }

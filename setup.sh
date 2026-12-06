@@ -14,7 +14,7 @@ echo "==> Backend packages"
 cd "$ROOT/backend"
 [ -d .venv ] || python3 -m venv .venv
 .venv/bin/python -m pip install --upgrade pip --quiet
-.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pip install -r requirements-dev.txt
 [ -f .env ] || { cp .env.example .env; echo "Created backend/.env. Add your keys there."; }
 
 if [ "$1" != "--skip-models" ]; then

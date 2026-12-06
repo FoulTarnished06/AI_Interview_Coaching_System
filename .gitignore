@@ -10,6 +10,9 @@ __pycache__/
 venv/
 *.db
 .cache/
+backend/media/
+backend/logs/
+backend/.secret_key
 backend/models/
 
 # Node

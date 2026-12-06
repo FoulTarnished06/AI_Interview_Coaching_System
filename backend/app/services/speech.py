@@ -145,6 +145,69 @@ def pitch_and_volume(audio: np.ndarray) -> dict:
     return result
 
 
+def steady_sounds(audio: np.ndarray, min_len: float = 0.3) -> list[tuple[float, float]]:
+    """Stretches of steady, flat-pitched voiced sound, like "uhhh" or "ummm".
+
+    Normal speech changes pitch and sound every few hundredths of a second; a hesitation sound holds
+    one pitch. Returns (start, end) times in seconds for runs of at least `min_len`.
+    """
+    size, hop, step = 640, 160, 0.01
+    frames = _frames(audio, size=size, hop=hop)
+    if not len(frames):
+        return []
+    rms = np.sqrt(np.mean(frames ** 2, axis=1)) + 1e-9
+    db = 20 * np.log10(rms)
+    loud = db > (np.percentile(db, 90) - 18)
+    lo, hi = SAMPLE_RATE // 400, SAMPLE_RATE // 75
+    spectrum = np.fft.rfft(frames * np.hanning(size), n=2 * size, axis=1)
+    ac = np.fft.irfft(np.abs(spectrum) ** 2, axis=1)[:, :size]
+    lags = lo + np.argmax(ac[:, lo:hi], axis=1)
+    peak = ac[np.arange(len(ac)), lags] / np.maximum(ac[:, 0], 1e-9)
+    voiced = loud & (peak > 0.45)
+    pitch = SAMPLE_RATE / lags
+    steady = np.zeros(len(frames), dtype=bool)
+    steady[1:] = voiced[1:] & voiced[:-1] & (np.abs(np.log2(pitch[1:] / pitch[:-1])) < 0.035)
+    runs, i = [], 0
+    while i < len(steady):
+        if steady[i]:
+            j = i
+            while j < len(steady) and steady[j]:
+                j += 1
+            if (j - i) * step >= min_len:
+                runs.append((round(i * step, 2), round(j * step + size / SAMPLE_RATE, 2)))
+            i = j
+        else:
+            i += 1
+    return runs
+
+
+def find_filled_pauses(audio: np.ndarray, words: list[dict], heard: list[dict]) -> list[dict]:
+    """Hesitation sounds ("um", "uh", "hmm") that speech-to-text left out.
+
+    Speech-to-text often skips these sounds and stretches the neighbouring word over them. So a steady
+    hesitation sound counts when it sits in a gap between words, or inside a word that lasts far longer
+    than its letters need. Sounds next to a filler word that was already transcribed are skipped.
+    """
+    if not words:
+        return []
+    heard_times = [f["start"] for f in heard]
+    found = []
+    for start, end in steady_sounds(audio):
+        if any(start - 0.4 <= t <= end + 0.4 for t in heard_times):
+            continue
+        mid = (start + end) / 2
+        holder = next((w for w in words if w["start"] <= mid <= w["end"]), None)
+        if holder is not None:
+            letters = len(_clean(holder["word"])) or 1
+            expected = 0.12 + 0.07 * letters
+            if (holder["end"] - holder["start"]) - expected < 0.3:
+                continue  # a normal word, just said slowly
+        if found and start - found[-1]["start"] < 0.6:
+            continue
+        found.append({"word": "um / uh", "start": round(start, 2), "kind": "sound"})
+    return found
+
+
 def _pace_score(wpm: float) -> float:
     if 120 <= wpm <= 160:
         return 10.0
@@ -166,6 +229,7 @@ def analyse(audio_bytes: bytes) -> dict:
     speaking = max(words[-1]["end"] - words[0]["start"], 1.0)
     wpm = round(len(words) / (speaking / 60))
     fillers = find_fillers(words)
+    fillers = sorted(fillers + find_filled_pauses(audio, words, fillers), key=lambda f: f["start"])
     pauses = find_pauses(words)
     sound = pitch_and_volume(audio)
     minutes = speaking / 60

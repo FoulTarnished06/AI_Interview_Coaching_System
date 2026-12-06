@@ -27,9 +27,9 @@ Set-Location "$root\backend"
 if (-not (Test-Path '.venv')) { python -m venv .venv }
 $venvPython = "$root\backend\.venv\Scripts\python.exe"
 
-Step 'Installing backend packages from backend\requirements.txt'
+Step 'Installing backend packages from backend\requirements-dev.txt'
 & $venvPython -m pip install --upgrade pip --quiet
-& $venvPython -m pip install -r requirements.txt
+& $venvPython -m pip install -r requirements-dev.txt
 if ($LASTEXITCODE -ne 0) { Fail 'Installing backend packages failed. Read the error above.' }
 
 if (-not (Test-Path '.env')) {

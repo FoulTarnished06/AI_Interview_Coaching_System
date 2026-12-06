@@ -1,19 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, type InterviewSession } from '../api'
-import Avatar, { PERSONAS, type Persona } from '../components/Avatar'
+import { PERSONAS, type Persona } from '../components/Avatar'
 import Bars from '../components/Bars'
-import Interviewer, { type InterviewerView } from '../components/Interviewer'
+import Interviewer, { useInterviewerView, VIEW_LABELS, type InterviewerView } from '../components/Interviewer'
 import { createFaceTracker, type FaceTracker } from '../faceTracker'
 import { formatTime, usePref } from '../hooks'
 import { prefetchLines, useInterviewerVoice } from '../voice'
 
-type Phase = 'intro' | 'asking' | 'answering' | 'finishing' | 'done'
+type Phase = 'intro' | 'asking' | 'answering' | 'thinking' | 'finishing' | 'done'
+
+const MAX_FOLLOW_UPS = 3
 
 function lineFor(session: InterviewSession, i: number, persona: Persona) {
-  const q = session.questions[i].text
+  const question = session.questions[i]
+  const q = question.text
   if (i === 0) return `Hi, I'm ${PERSONAS[persona].name}. Thanks for joining today. Let's begin. ${q}`
-  if (i === session.questions.length - 1) return `Last question. ${q}`
+  if (question.kind === 'follow_up') return q
+  const laterMain = session.questions.slice(i + 1).some((x) => x.kind !== 'follow_up')
+  if (!laterMain) return `Last question. ${q}`
   return q
 }
 const CLOSING = "Thank you, that's the end of the interview. Your report will be ready in a moment."
@@ -23,7 +28,9 @@ export default function MockPage() {
   const navigate = useNavigate()
   const [session, setSession] = useState<InterviewSession | null>(null)
   const [persona, setPersona] = usePref<Persona>('persona', 'asha')
-  const [view, setView] = usePref<InterviewerView>('interviewer-view', 'face')
+  const [view, setView] = useInterviewerView()
+  const [followUps, setFollowUps] = usePref<'on' | 'off'>('follow-ups', 'on')
+  const followCount = useRef(0)
   const [captions, setCaptions] = usePref<'on' | 'off'>('captions', 'on')
   const voice = useInterviewerVoice(persona)
   const [phase, setPhase] = useState<Phase>('intro')
@@ -116,11 +123,11 @@ export default function MockPage() {
     return () => cancelAnimationFrame(frame)
   }, [phase])
 
-  async function ask(i: number) {
-    if (!session) return
+  async function ask(i: number, current: InterviewSession | null = session) {
+    if (!current) return
     setIndex(i)
     setPhase('asking')
-    await voice.speak(lineFor(session, i, persona))
+    await voice.speak(lineFor(current, i, persona))
     startRecording()
   }
 
@@ -162,21 +169,44 @@ export default function MockPage() {
     void ask(0)
   }
 
-  function finishAnswer() {
+  async function finishAnswer() {
     const rec = recorderRef.current
     if (!rec || !session) return
     answeringRef.current = false
     const q = session.questions[index]
     const qIndex = index
+    let scored: (ok: boolean) => void = () => undefined
+    const scoredPromise = new Promise<boolean>((r) => { scored = r })
     uploadsRef.current.push(new Promise<void>((resolve) => {
       rec.onstop = () => {
         const blob = new Blob(chunksRef.current, { type: rec.mimeType || 'audio/webm' })
         api.submitVoice(session.id, q.id, blob)
-          .catch((e: Error) => setFailures((f) => [...f, `Question ${qIndex + 1}: ${e.message}`]))
+          .then(() => scored(true))
+          .catch((e: Error) => { setFailures((f) => [...f, `Question ${qIndex + 1}: ${e.message}`]); scored(false) })
           .finally(resolve)
       }
     }))
     rec.stop()
+
+    // A follow-up needs your answer first, so wait for it, like an interviewer thinking.
+    const wantFollowUp = followUps === 'on' && q.kind === 'main' && followCount.current < MAX_FOLLOW_UPS
+    if (wantFollowUp) {
+      setPhase('thinking')
+      const ok = await scoredPromise
+      if (ok) {
+        try {
+          const updated = await api.addFollowUp(session.id, q.id)
+          if (updated.questions.length > session.questions.length) {
+            followCount.current += 1
+            setSession(updated)
+            void ask(index + 1, updated)
+            return
+          }
+        } catch {
+          /* no follow-up this time; carry on with the next question */
+        }
+      }
+    }
     if (index < session.questions.length - 1) void ask(index + 1)
     else void finish()
   }
@@ -210,6 +240,8 @@ export default function MockPage() {
   }
 
   const q = session.questions[index]
+  const mainTotal = session.questions.filter((x) => x.kind !== 'follow_up').length
+  const mainNumber = session.questions.slice(0, index + 1).filter((x) => x.kind !== 'follow_up').length
   const name = PERSONAS[persona].name
   const inCall = phase !== 'intro'
 
@@ -221,7 +253,9 @@ export default function MockPage() {
           <span>{session.company ? `${session.company} style` : 'Mock interview'}</span>
         </Link>
         {inCall && phase !== 'finishing' && phase !== 'done' && (
-          <span className="call-progress" aria-live="polite">Question {index + 1} of {session.questions.length}</span>
+          <span className="call-progress" aria-live="polite">
+            {q.kind === 'follow_up' ? 'Follow-up' : `Question ${mainNumber} of ${mainTotal}`}
+          </span>
         )}
         <button className="btn small leave" type="button" onClick={leave}>{inCall ? 'Leave interview' : 'Back'}</button>
       </header>
@@ -230,18 +264,18 @@ export default function MockPage() {
         <div className="lobby wrap">
           <div className="tile lobby-preview">
             <Interviewer persona={persona} view={view} level={voice.level} />
-            <span className="name">{name}{view === 'voice' ? ', camera off' : ''}</span>
+            <span className="name">{name}</span>
           </div>
           <div className="lobby-setup">
             <h1>Your mock interview is ready</h1>
-            <p className="muted">{session.questions.length} questions. {name} reads each one aloud. Answer when the question ends, then press "I've finished my answer". You get one report at the end.</p>
+            <p className="muted">{mainTotal} questions. {name} reads each one aloud. Answer when the question ends, then press "I've finished my answer". You get one report at the end.</p>
 
             <fieldset className="choice">
               <legend>Interviewer</legend>
               <div className="choice-row">
                 {(['asha', 'arjun'] as const).map((p) => (
                   <button key={p} type="button" className="choice-card" aria-pressed={persona === p} onClick={() => setPersona(p)}>
-                    <span className="choice-face"><Avatar persona={p} still /></span>
+                    <span className="choice-face"><Interviewer persona={p} view={view} size="small" /></span>
                     <span><strong>{PERSONAS[p].name}</strong><span>{PERSONAS[p].role}</span></span>
                   </button>
                 ))}
@@ -249,11 +283,22 @@ export default function MockPage() {
             </fieldset>
 
             <fieldset className="choice">
-              <legend>Interviewer's camera</legend>
-              <div className="segmented" role="group" aria-label="Interviewer's camera">
-                <button type="button" aria-pressed={view === 'face'} onClick={() => setView('face')}>Camera on</button>
-                <button type="button" aria-pressed={view === 'voice'} onClick={() => setView('voice')}>Voice only</button>
+              <legend>Picture</legend>
+              <div className="segmented" role="group" aria-label="Interviewer picture">
+                {(Object.keys(VIEW_LABELS) as InterviewerView[]).map((v) => (
+                  <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{VIEW_LABELS[v].label}</button>
+                ))}
               </div>
+              {view === 'photo' && <p className="muted small">No photo yet? Generate or upload one in <Link to="/app/settings">Settings</Link>.</p>}
+            </fieldset>
+
+            <fieldset className="choice">
+              <legend>Follow-up questions</legend>
+              <div className="segmented" role="group" aria-label="Follow-up questions">
+                <button type="button" aria-pressed={followUps === 'on'} onClick={() => setFollowUps('on')}>On</button>
+                <button type="button" aria-pressed={followUps === 'off'} onClick={() => setFollowUps('off')}>Off</button>
+              </div>
+              <p className="muted small">{followUps === 'on' ? `${name} may dig deeper into up to ${MAX_FOLLOW_UPS} of your answers, like a real interviewer.` : 'Only the planned questions.'}</p>
             </fieldset>
 
             <div className="lobby-actions">
@@ -273,10 +318,10 @@ export default function MockPage() {
               <Interviewer persona={persona} view={view} level={voice.level} />
               {captions === 'on' && (
                 <p className="caption" aria-live="polite">
-                  {phase === 'finishing' || phase === 'done' ? 'Thank you. Scoring your answers…' : q.text}
+                  {phase === 'finishing' || phase === 'done' ? 'Thank you. Scoring your answers…' : phase === 'thinking' ? `${name} is thinking about your answer…` : q.text}
                 </p>
               )}
-              <span className="name">{name}{view === 'voice' ? ', camera off' : ''}</span>
+              <span className="name">{name}</span>
             </div>
             <div className="side">
               <div className="tile self">
@@ -308,6 +353,7 @@ export default function MockPage() {
             </button>
             {phase === 'asking' && <button className="btn ghost" type="button" onClick={() => voice.stop()}>Skip reading</button>}
             {phase === 'answering' && <button className="btn primary" type="button" onClick={finishAnswer}>I've finished my answer</button>}
+            {phase === 'thinking' && <p className="working" role="status"><span className="spinner" />{name} is listening back to your answer…</p>}
             {phase === 'finishing' && <p className="working" role="status"><span className="spinner" />Listening back to your answers…</p>}
           </div>
           {phase === 'done' && failures.length > 0 && (

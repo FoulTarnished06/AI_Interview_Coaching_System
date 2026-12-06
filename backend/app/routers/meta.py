@@ -1,8 +1,10 @@
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
+from ..models import User
 from ..services import voice
+from ..services.auth import AttemptLimiter, optional_user
 
 from ..llm.registry import list_models
 
@@ -42,11 +44,20 @@ def voice_status():
     return {"engines": voice.engines(), "personas": list(voice.PERSONAS)}
 
 
+# Visitors who are not logged in (the landing page samples) get the free local voice, a few lines at a time.
+_public_voice = AttemptLimiter(limit=40, window_sec=600)
+
+
 @router.post("/speak")
-async def speak(body: SpeakRequest):
+async def speak(body: SpeakRequest, request: Request, user: User | None = Depends(optional_user)):
     """The interviewer's voice for one line. 503 means: use the browser's own voice."""
+    if user is None:
+        ip = request.client.host if request.client else "unknown"
+        if _public_voice.blocked(ip):
+            raise HTTPException(429, "Too many voice requests. Log in or try again in a few minutes.")
+        _public_voice.fail(ip)  # counts the request
     try:
-        audio, mime, engine = await run_in_threadpool(voice.synthesise, body.text, body.persona)
+        audio, mime, engine = await run_in_threadpool(voice.synthesise, body.text, body.persona, user is not None)
     except voice.VoiceError as exc:
         raise HTTPException(503, f"No natural voice available: {exc}") from exc
     return Response(audio, media_type=mime, headers={"X-Voice-Engine": engine, "Cache-Control": "private, max-age=86400"})

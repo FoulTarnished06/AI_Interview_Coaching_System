@@ -3,7 +3,8 @@ import type { Answer, VoiceMetrics } from '../api'
 import Avatar, { PERSONAS, type Persona } from '../components/Avatar'
 import { LineChart, RadarChart } from '../components/Charts'
 import Frame, { Label } from '../components/Frame'
-import { VoiceOnly } from '../components/Interviewer'
+import Interviewer, { VIEW_LABELS } from '../components/Interviewer'
+import { useAuth } from '../auth'
 import MarkedAnswer from '../components/MarkedAnswer'
 import ProductWindow from '../components/ProductWindow'
 import { STEPS, StepArt } from '../components/Steps'
@@ -70,6 +71,7 @@ function SectionHead({ n, label, title, body }: { n: string; label: string; titl
 
 export default function Landing() {
   const { bar, header } = useScrollChrome()
+  const { user } = useAuth()
 
   return (
     <div className="landing">
@@ -86,12 +88,13 @@ export default function Landing() {
           </nav>
           <div className="bar-end">
             <ThemeToggle />
-            <Link className="btn primary small" to="/app">Open the app</Link>
+            {!user && <Link className="nav-login" to="/login">Log in</Link>}
+            <Link className="btn primary small" to={user ? '/app' : '/signup'}>{user ? 'Open the app' : 'Sign up free'}</Link>
           </div>
         </div>
       </header>
 
-      <main>
+      <main id="main">
         <section className="hero">
           <div className="wrap hero-center">
             <Label>AI interview practice</Label>
@@ -156,20 +159,29 @@ export default function Landing() {
 
         <section className="block" id="interviewers">
           <div className="wrap">
-            <SectionHead n="04" label="Interviewers" title="Choose who interviews you." body="Practise with Asha or Arjun on screen, or turn their camera off and answer to a voice, like a phone screen." />
+            <SectionHead n="04" label="Interviewers" title="Choose who interviews you." body="Asha or Arjun asks the questions out loud. By default they show a plain profile picture, like a call with the camera off. You can switch to an illustration or an AI-generated photo in Settings." />
             <div className="people">
-              {(['asha', 'arjun'] as const).map((p) => (
-                <article className="person" key={p}>
-                  <Frame className="person-face"><Avatar persona={p} /></Frame>
-                  <h3>{PERSONAS[p].name}</h3>
-                  <p className="muted">{PERSONAS[p].role}</p>
-                  <Sample persona={p} />
-                </article>
-              ))}
               <article className="person">
-                <Frame className="person-face dark"><VoiceOnly persona="asha" /></Frame>
-                <h3>Voice only</h3>
-                <p className="muted">Camera off, like a phone screen</p>
+                <Frame className="person-face dark"><Interviewer persona="asha" view="blank" /></Frame>
+                <h3>{VIEW_LABELS.blank.label}</h3>
+                <p className="muted">{VIEW_LABELS.blank.hint}. The default.</p>
+                <Sample persona="asha" />
+              </article>
+              <article className="person">
+                <Frame className="person-face"><Avatar persona="arjun" /></Frame>
+                <h3>{VIEW_LABELS.illustrated.label}</h3>
+                <p className="muted">{VIEW_LABELS.illustrated.hint}.</p>
+                <Sample persona="arjun" />
+              </article>
+              <article className="person">
+                <Frame className="person-face photo-sample">
+                  <div className="photo-placeholder">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M21 16l-5-5-9 9" /></svg>
+                    <span>Generated for you</span>
+                  </div>
+                </Frame>
+                <h3>{VIEW_LABELS.photo.label}</h3>
+                <p className="muted">{VIEW_LABELS.photo.hint}, from Settings once you have an account.</p>
               </article>
             </div>
           </div>

@@ -32,8 +32,8 @@ export function VoiceTimeline({ m }: { m: VoiceMetrics }) {
             {...bind(ref, `${(p.end - p.start).toFixed(1)} second pause at ${fmt(p.start)}`)} />
         ))}
         {m.fillers.map((f, i) => (
-          <div key={`f${i}`} className="filler" style={{ left: pct(f.start), transitionDelay: `${0.3 + i * 0.12}s` }}
-            {...bind(ref, `"${f.word}" at ${fmt(f.start)}`)} />
+          <div key={`f${i}`} className={`filler${f.kind === 'sound' ? ' sound' : ''}`} style={{ left: pct(f.start), transitionDelay: `${0.3 + i * 0.12}s` }}
+            {...bind(ref, f.kind === 'sound' ? `Hesitation sound (um or uh) at ${fmt(f.start)}` : `"${f.word}" at ${fmt(f.start)}`)} />
         ))}
       </div>
       <div className="axis"><span>0:00</span><span>{fmt(total / 2)}</span><span>{fmt(total)}</span></div>

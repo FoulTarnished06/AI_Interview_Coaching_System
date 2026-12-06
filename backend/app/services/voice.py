@@ -110,13 +110,13 @@ def engines() -> list[str]:
     return order
 
 
-def synthesise(text: str, persona: str) -> tuple[bytes, str, str]:
+def synthesise(text: str, persona: str, allow_paid: bool = True) -> tuple[bytes, str, str]:
     """Returns (audio bytes, mime type, engine used)."""
     if persona not in PERSONAS:
         persona = "asha"
     text = " ".join(text.split())
     errors = []
-    for engine in engines():
+    for engine in [e for e in engines() if allow_paid or e != "openai"]:
         ext, mime = ("mp3", "audio/mpeg") if engine == "openai" else ("wav", "audio/wav")
         path = _cache_path(engine, persona, text, ext)
         if path.exists():

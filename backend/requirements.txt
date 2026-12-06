@@ -12,3 +12,7 @@ python-multipart>=0.0.12
 numpy>=2.0
 kokoro-onnx>=0.4
 soundfile>=0.12
+pypdf>=5.0
+bcrypt>=4.2
+pyjwt>=2.9
+email-validator>=2.2

@@ -51,7 +51,8 @@ WHAT THE SETUP SCRIPT INSTALLS
 setup.ps1 (or setup.sh) does all of this in one go:
 
 1. Creates a private Python environment in backend\.venv
-2. Installs the backend packages listed in backend\requirements.txt:
+2. Installs the backend packages listed in backend\requirements.txt
+   (plus pytest from backend\requirements-dev.txt, for the automated tests):
      fastapi, uvicorn          web server for the API
      sqlalchemy, psycopg       database (PostgreSQL, or a local SQLite file)
      pydantic, pydantic-settings, python-dotenv   settings and data checks
@@ -59,6 +60,9 @@ setup.ps1 (or setup.sh) does all of this in one go:
      faster-whisper            speech to text, runs on your laptop
      kokoro-onnx, soundfile    the interviewer's natural voice, runs on your laptop
      numpy, python-multipart   audio analysis and file uploads
+     pypdf                     reads uploaded PDF resumes
+     bcrypt, pyjwt             password hashing and login cookies
+     email-validator           checks email addresses at sign-up
 3. Creates backend\.env from backend\.env.example (only if it doesn't exist yet)
 4. Downloads the two speech models, about 500 MB, only once:
      Whisper "base.en"  (speech to text, about 150 MB)
@@ -85,8 +89,23 @@ Never share this file or upload it to GitHub; it is already ignored by Git.
   ANTHROPIC_API_KEY=   For Claude models.
   OLLAMA_ENABLED=true  Only if you run local models with Ollama.
 
+  IMAGE_MODEL=         Model for AI-generated interviewer photos (default gpt-image-2.5-flare).
+  JWT_SECRET=          Secret for login cookies. Leave empty: one is created automatically
+                       in backend\.secret_key the first time the backend starts.
+
 Without any key the app still works in "Demo mode", which gives sample
 questions and simple rule-based feedback. Restart the app after editing .env.
+
+
+ACCOUNTS
+--------
+The app now needs an account. Open http://localhost:5173, click "Sign up free",
+and create one with any email and a password of at least 8 characters.
+Everything is stored in your own database; nothing is sent anywhere else.
+Sessions made before accounts existed are given to the first account you create.
+
+To change your name, password or interviewer picture, open the menu with your
+initials (top right) and choose "Settings and interviewer".
 
 
 START AND STOP
@@ -117,6 +136,21 @@ Terminal 2, frontend:
    npm run dev
 
 
+AUTOMATED TESTS
+---------------
+   cd backend
+   .venv\Scripts\python -m pytest            (macOS/Linux: .venv/bin/python -m pytest)
+
+The tests use a throwaway database and never touch your real data.
+
+
+LOGS
+----
+The backend writes one line per request to backend\logs\app.log (kept small
+automatically). If something fails, the error message shows a short
+"Reference" code; search for it in that file to see what went wrong.
+
+
 COMMON PROBLEMS
 ---------------
 "running scripts is disabled on this system"
@@ -138,3 +172,12 @@ Microphone or camera doesn't work
 
 Port already in use
    Another copy is running. Close the old backend and frontend windows first.
+   To run the backend on another port, start it with --port 8001 and put
+   API_PORT=8001 in frontend\.env.local so the frontend finds it.
+
+"Log in to continue" after updating
+   Your login lasts 7 days. Log in again, or sign up if this is a fresh database.
+
+Generating an interviewer photo fails
+   It needs an OpenAI key and costs a little credit. You can upload any image
+   instead (PNG, JPG or WebP, up to 6 MB) from Settings.

@@ -1,7 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api, type Mode, type ModelOption, type Options } from '../api'
-import Avatar, { PERSONAS, type Persona } from '../components/Avatar'
+import { PERSONAS, type Persona } from '../components/Avatar'
+import Interviewer, { useInterviewerView } from '../components/Interviewer'
 import { SentenceCombo, SentenceSelect } from '../components/SentenceField'
 import { usePref } from '../hooks'
 
@@ -44,6 +45,7 @@ export default function SetupPage() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [persona] = usePref<Persona>('persona', 'asha')
+  const [view] = useInterviewerView()
   const urlMode: Mode = params.get('mode') === 'mock' ? 'mock' : 'practice'
   const [mode, setMode] = useState<Mode>(urlMode)
   const [lastUrlMode, setLastUrlMode] = useState(urlMode)
@@ -51,6 +53,27 @@ export default function SetupPage() {
     setLastUrlMode(urlMode)
     setMode(urlMode)
   }
+  const [context, setContext] = useState({ resume_text: '', job_description: '', notes: '' })
+  const [contextOpen, setContextOpen] = useState(false)
+  const [resumeName, setResumeName] = useState('')
+  const [resumeBusy, setResumeBusy] = useState(false)
+  const [resumeError, setResumeError] = useState('')
+  const resumeInput = useRef<HTMLInputElement>(null)
+
+  async function loadResume(file: File) {
+    setResumeBusy(true)
+    setResumeError('')
+    try {
+      const r = await api.readResume(file)
+      setContext((c) => ({ ...c, resume_text: r.text }))
+      setResumeName(file.name)
+    } catch (e) {
+      setResumeError((e as Error).message)
+    } finally {
+      setResumeBusy(false)
+    }
+  }
+
   const [form, setForm] = useState({
     field: 'Software Engineering', company: '', round_type: 'Mixed', difficulty: 'Medium', model_id: 'demo', question_count: 5,
   })
@@ -74,7 +97,7 @@ export default function SetupPage() {
     setError('')
     setLoading(true)
     try {
-      const s = await api.createSession({ ...form, mode })
+      const s = await api.createSession({ ...form, ...context, mode })
       navigate(mode === 'mock' ? `/app/mock/${s.id}` : `/app/session/${s.id}`)
     } catch (err) {
       setError((err as Error).message)
@@ -138,6 +161,51 @@ export default function SetupPage() {
             .
           </p>
 
+          <section className={`tailor${contextOpen ? ' open' : ''}`}>
+            <button type="button" className="tailor-toggle" aria-expanded={contextOpen} aria-controls="tailor-body" onClick={() => setContextOpen((o) => !o)}>
+              <span>
+                <strong>Tailor it to you</strong>
+                <span className="muted">Optional. Add your resume or the job post and the questions come from them.</span>
+              </span>
+              <span className="tailor-state">
+                {[context.resume_text && 'Resume', context.job_description && 'Job post', context.notes && 'Notes'].filter(Boolean).join(', ') || 'Add'}
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+              </span>
+            </button>
+            {contextOpen && (
+              <div className="tailor-body" id="tailor-body">
+                <div className="tailor-field">
+                  <div className="tailor-head">
+                    <label htmlFor="resume-text">Your resume</label>
+                    <div className="row" style={{ marginTop: 0 }}>
+                      <button className="btn ghost small" type="button" disabled={resumeBusy} onClick={() => resumeInput.current?.click()}>
+                        {resumeBusy ? 'Reading…' : context.resume_text ? 'Upload another' : 'Upload PDF or .txt'}
+                      </button>
+                      {context.resume_text && <button className="btn ghost small danger" type="button" onClick={() => { setContext((c) => ({ ...c, resume_text: '' })); setResumeName('') }}>Remove</button>}
+                    </div>
+                    <input ref={resumeInput} type="file" accept=".pdf,.txt,.md,application/pdf,text/plain" hidden
+                      onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void loadResume(f) }} />
+                  </div>
+                  {resumeName && <p className="muted small">Read from {resumeName}. Check it and fix anything that came out wrong.</p>}
+                  {resumeError && <p className="error" role="alert">{resumeError}</p>}
+                  <textarea id="resume-text" rows={context.resume_text ? 7 : 3} maxLength={30000} placeholder="Or paste your resume text here"
+                    value={context.resume_text} onChange={(e) => setContext({ ...context, resume_text: e.target.value })} />
+                </div>
+                <div className="tailor-field">
+                  <label htmlFor="job-desc">The job description</label>
+                  <textarea id="job-desc" rows={4} maxLength={15000} placeholder="Paste the job post: responsibilities and requirements"
+                    value={context.job_description} onChange={(e) => setContext({ ...context, job_description: e.target.value })} />
+                </div>
+                <div className="tailor-field">
+                  <label htmlFor="notes">Notes for the interviewer</label>
+                  <input id="notes" maxLength={2000} placeholder="I want to practise explaining my final-year project"
+                    value={context.notes} onChange={(e) => setContext({ ...context, notes: e.target.value })} />
+                </div>
+                <p className="muted small">This text is sent to the AI model you picked, to write your questions. It's saved with this session only.</p>
+              </div>
+            )}
+          </section>
+
           {error && <p className="error">{error}</p>}
 
           <div className="actions">
@@ -151,7 +219,7 @@ export default function SetupPage() {
         <aside className="ticket" aria-label="Your session">
           <div className="ticket-art">
             {mode === 'mock' ? (
-              <div className="ticket-face"><Avatar persona={persona} /></div>
+              <div className="ticket-face"><Interviewer persona={persona} view={view} /></div>
             ) : (
               <div className="ticket-note">
                 <p><span className="mk-demo">we compared both</span> and picked the faster one.</p>
@@ -168,6 +236,7 @@ export default function SetupPage() {
               <div><dt>Round</dt><dd>{ROUND_INFO[form.round_type]}</dd></div>
               <div><dt>Difficulty</dt><dd><span className="meter" aria-label={`${form.difficulty}, level ${level} of 3`}>{[1, 2, 3].map((n) => <i key={n} className={n <= level ? 'on' : ''} />)}</span>{form.difficulty}</dd></div>
               <div><dt>Coach</dt><dd>{model?.label ?? '–'}</dd></div>
+              <div><dt>Tailored</dt><dd>{[context.resume_text && 'your resume', context.job_description && 'the job post'].filter(Boolean).join(' and ') || 'Not yet'}</dd></div>
             </dl>
             <div className="ticket-sample">
               <p className="muted small">A question you might get</p>

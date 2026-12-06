@@ -26,7 +26,9 @@ def upgrade_schema() -> None:
     Base.metadata.create_all(bind=engine)
     added = {
         "answers": {"source": "VARCHAR(10) DEFAULT 'text'", "voice_metrics": "JSON"},
-        "interview_sessions": {"mock_metrics": "JSON"},
+        "interview_sessions": {"mock_metrics": "JSON", "user_id": "VARCHAR(32)", "resume_text": "TEXT",
+                               "job_description": "TEXT", "notes": "TEXT"},
+        "questions": {"kind": "VARCHAR(20) DEFAULT 'main'", "parent_id": "VARCHAR(32)"},
     }
     inspector = inspect(engine)
     with engine.begin() as conn:

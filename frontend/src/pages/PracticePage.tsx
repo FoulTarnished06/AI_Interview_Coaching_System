@@ -37,6 +37,8 @@ export default function PracticePage() {
   const voice = useInterviewerVoice(persona)
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState('')
+  const [stages, setStages] = useState<{ label: string; state: 'done' | 'now' | 'next' }[]>([])
+  const [followBusy, setFollowBusy] = useState(false)
   const [error, setError] = useState('')
   const rec = useRecorder()
 
@@ -101,13 +103,35 @@ export default function PracticePage() {
       return
     }
     setError('')
+    // Two real steps, shown as they happen: speech to text on this laptop, then the coach's review.
+    const labels = ['Turning your speech into text', 'Measuring pace, pauses and filler words', 'The coach is reading what you said']
     setBusy('Listening back to your answer…')
+    setStages([{ label: labels[0], state: 'now' }, { label: labels[1], state: 'now' }, { label: labels[2], state: 'next' }])
     try {
-      replace(await api.submitVoice(session!.id, q.id, blob))
+      const analysis = await api.analyseSpeech(blob)
+      setStages([{ label: labels[0], state: 'done' }, { label: labels[1], state: 'done' }, { label: labels[2], state: 'now' }])
+      setBusy(`Heard ${analysis.metrics.word_count} words. The coach is reading them…`)
+      replace(await api.submitAnswer(session!.id, q.id, analysis.transcript, analysis))
     } catch (e) {
       setError((e as Error).message)
     } finally {
       setBusy('')
+      setStages([])
+    }
+  }
+
+  async function askFollowUp() {
+    setFollowBusy(true)
+    setError('')
+    try {
+      const updated = await api.addFollowUp(session!.id, q.id)
+      setSession(updated)
+      const i = updated.questions.findIndex((x) => x.parent_id === q.id)
+      if (i !== -1) goTo(i)
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setFollowBusy(false)
     }
   }
 
@@ -115,7 +139,9 @@ export default function PracticePage() {
     <div className="wrap page-body">
       <div className="practice-grid">
         <div className="practice-main">
-          <p className="muted">Question {index + 1} of {questions.length}, {session.field}{session.company ? `, ${session.company} style` : ''}</p>
+          <p className="muted">
+            {q.kind === 'follow_up' ? 'Follow-up question' : `Question ${questions.slice(0, index + 1).filter((x) => x.kind !== 'follow_up').length} of ${questions.filter((x) => x.kind !== 'follow_up').length}`}, {session.field}{session.company ? `, ${session.company} style` : ''}
+          </p>
           <h1 className="question">{q.text}</h1>
           <div className="question-tools">
             <span className="tag">{q.category}</span>
@@ -132,6 +158,12 @@ export default function PracticePage() {
                 {!isLast && <button className="btn primary" type="button" onClick={() => goTo(index + 1)}>Next question</button>}
                 {isLast && <Link className="btn primary" to={`/app/session/${session.id}/report`}>See report</Link>}
                 <button className="btn ghost" type="button" onClick={() => setRetrying(true)}>Try again</button>
+                {q.kind === 'main' && !questions.some((x) => x.parent_id === q.id) && (
+                  <button className="btn ghost" type="button" onClick={askFollowUp} disabled={followBusy}>
+                    {followBusy ? 'Writing a follow-up…' : 'Ask me a follow-up'}
+                  </button>
+                )}
+                {error && <p className="error" style={{ flexBasis: '100%' }}>{error}</p>}
               </div>
             </>
           ) : (
@@ -176,7 +208,16 @@ export default function PracticePage() {
                 </>
               )}
 
-              {busy && <p className="working" role="status"><span className="spinner" />{busy}</p>}
+              {busy && (
+                <div className="stages" role="status" aria-live="polite">
+                  <p className="working" style={{ marginTop: 0 }}><span className="spinner" />{busy}</p>
+                  {stages.length > 0 && (
+                    <ol>
+                      {stages.map((st) => <li key={st.label} className={st.state}>{st.label}</li>)}
+                    </ol>
+                  )}
+                </div>
+              )}
               {error && <p className="error">{error}</p>}
               {retrying && <button className="btn ghost small" type="button" onClick={() => setRetrying(false)}>Back to feedback</button>}
             </div>
@@ -191,10 +232,10 @@ export default function PracticePage() {
               {questions.map((x, i) => (
                 <li key={x.id}>
                   <button type="button" onClick={() => goTo(i)} aria-current={i === index ? 'step' : undefined}
-                    className={`${i === index ? 'now' : ''}${x.answer ? ' done' : ''}`}>
+                    className={`${i === index ? 'now' : ''}${x.answer ? ' done' : ''}${x.kind === 'follow_up' ? ' follow' : ''}`}>
                     <span className="q-num">{x.answer ? (
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-label="answered"><path d="M5 12l5 5L19 7" /></svg>
-                    ) : i + 1}</span>
+                    ) : x.kind === 'follow_up' ? '↳' : questions.slice(0, i + 1).filter((y) => y.kind !== 'follow_up').length}</span>
                     <span className="q-label">{x.text}</span>
                     {x.answer && <span className="hand q-score">{x.answer.overall_score.toFixed(1)}</span>}
                   </button>

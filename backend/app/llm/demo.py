@@ -28,6 +28,8 @@ class DemoProvider(LLMProvider):
     """Offline stand-in for a real model, used to test the app without spending credits."""
 
     async def complete(self, system: str, user: str, max_tokens: int) -> str:
+        if "TASK: FOLLOW_UP" in user:
+            return json.dumps(self._follow_up(user))
         if "TASK: GENERATE_QUESTIONS" in user:
             match = re.search(r"Number of questions: (\d+)", user)
             count = int(match.group(1)) if match else 5
@@ -36,10 +38,41 @@ class DemoProvider(LLMProvider):
             pool = [q for q in _SAMPLE_QUESTIONS if q[1] == wanted]
             pool += [q for q in _SAMPLE_QUESTIONS if q[1] != wanted]  # top up from others
             picks = pool[:count] if wanted != "mixed" else random.sample(pool, k=min(count, len(pool)))
-            return json.dumps({"questions": [
-                {"text": t, "category": c, "ideal_points": p} for t, c, p in picks
-            ]})
+            questions = [{"text": t, "category": c, "ideal_points": p} for t, c, p in picks]
+            resume_items = self._resume_items(user)
+            for i, item in enumerate(resume_items[: max(1, count // 2)]):
+                if i < len(questions):
+                    questions[i] = {
+                        "text": f'Your resume mentions "{item}". Walk me through it: what was your part, and what was the result?',
+                        "category": "behavioural",
+                        "ideal_points": ["What the project or role was", "Your specific contribution", "A measurable result", "What you learned"],
+                    }
+            return json.dumps({"questions": questions})
         return json.dumps(self._evaluate(user))
+
+    @staticmethod
+    def _resume_items(user: str) -> list[str]:
+        """Lines from the resume that look like projects or roles."""
+        match = re.search(r"<resume>(.*?)</resume>", user, re.S)
+        if not match:
+            return []
+        lines = [ln.strip(" -•*	") for ln in match.group(1).splitlines()]
+        keywords = re.compile(r"project|built|developed|designed|intern|led|created|implemented|app|system", re.I)
+        picks = [ln for ln in lines if 12 <= len(ln) <= 110 and keywords.search(ln)]
+        return picks[:5]
+
+    @staticmethod
+    def _follow_up(user: str) -> dict:
+        match = re.search(r"<answer>(.*?)</answer>", user, re.S)
+        answer = match.group(1).strip() if match else ""
+        clauses = [c.strip() for c in re.split(r"[.,;!?]", answer) if len(c.split()) >= 4]
+        clauses = [c for c in clauses if not _FILLERS.match(c)]
+        if clauses:
+            phrase = " ".join(max(clauses, key=len).split()[:10])
+            text = f'You said "{phrase}". What exactly was your part in that, and what would you do differently next time?'
+        else:
+            text = "Can you give me one specific example, with a number or a result, to back that up?"
+        return {"text": text, "ideal_points": ["Your personal role", "A concrete detail or number", "A lesson or change you would make"]}
 
     @staticmethod
     def _evaluate(user: str) -> dict:

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { reducedMotion } from '../hooks'
 import { useInterviewerVoice } from '../voice'
-import Avatar from './Avatar'
+import Interviewer, { useInterviewerView } from './Interviewer'
 import Bars from './Bars'
 import { Label } from './Frame'
 
@@ -45,6 +45,7 @@ function useScript() {
 export default function ProductWindow() {
   const { line, chars } = useScript()
   const voice = useInterviewerVoice('asha')
+  const [view] = useInterviewerView()
   const [seconds, setSeconds] = useState(754)
   const transcript = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -74,7 +75,7 @@ export default function ProductWindow() {
       <div className="pw-body">
         <div className="pw-main">
           <div className="pw-head">
-            <div className="pw-face"><Avatar persona="asha" level={voice.level} /></div>
+            <div className="pw-face"><Interviewer persona="asha" view={view} level={voice.level} size="small" /></div>
             <div>
               <strong>Asha</strong>
               <Label live>Live, Software Engineering</Label>

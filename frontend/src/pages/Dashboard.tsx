@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, RUBRIC, type ModelOption, type Rubric, type SessionSummary } from '../api'
-import Avatar, { type Persona } from '../components/Avatar'
+import { type Persona } from '../components/Avatar'
+import Interviewer, { useInterviewerView } from '../components/Interviewer'
 import { LineChart } from '../components/Charts'
 import Frame, { Label } from '../components/Frame'
 import { STEPS, StepArt } from '../components/Steps'
@@ -41,6 +42,7 @@ export default function Dashboard() {
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState('')
   const [persona] = usePref<Persona>('persona', 'asha')
+  const [view] = useInterviewerView()
   const warmUp = useMemo(() => WARM_UPS[new Date().getDate() % WARM_UPS.length], [])
 
   useEffect(() => {
@@ -122,7 +124,7 @@ export default function Dashboard() {
           <span className="btn primary">Start practice</span>
         </Link>
         <Link className="door dark" to="/app/new?mode=mock">
-          <div className="door-art gridded"><div className="door-face"><Avatar persona={persona} /></div></div>
+          <div className="door-art gridded"><div className="door-face"><Interviewer persona={persona} view={view} /></div></div>
           <div>
             <Label>02 / Mock interview</Label>
             <h2>Mock interview</h2>

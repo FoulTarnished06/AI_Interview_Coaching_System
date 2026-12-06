@@ -1,3 +1,4 @@
+import secrets
 from functools import lru_cache
 from pathlib import Path
 
@@ -26,6 +27,27 @@ class Settings(BaseSettings):
 
     # Interviewer voice: auto (OpenAI if a key is set, then the free local Kokoro voice), openai, kokoro or browser
     tts_engine: str = "auto"
+
+    # Image model for AI-generated interviewer photos (needs OPENAI_API_KEY)
+    image_model: str = "gpt-image-2.5-flare"
+
+    # Login tokens are signed with this. Leave empty to generate one automatically (saved in backend/.secret_key).
+    jwt_secret: str = ""
+    # Set to true when the app is served over https, so the login cookie is only sent securely.
+    cookie_secure: bool = False
+
+    # Load the speech models in the background at startup (turned off in tests)
+    warm_up_models: bool = True
+    log_level: str = "INFO"
+
+    @property
+    def secret_key(self) -> str:
+        if self.jwt_secret.strip():
+            return self.jwt_secret.strip()
+        path = BACKEND_DIR / ".secret_key"
+        if not path.exists():
+            path.write_text(secrets.token_urlsafe(48), encoding="utf-8")
+        return path.read_text(encoding="utf-8").strip()
 
     @property
     def sqlalchemy_url(self) -> str:

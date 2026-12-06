@@ -4,36 +4,38 @@ An AI interview coach that interviews you on your own resume, challenges your an
 
 ## Features
 
+**Accounts**
+- Sign up and log in with email and password; each person only sees their own sessions
+- Passwords are hashed with bcrypt; the login is an HTTP-only cookie that lasts 7 days
+- Settings for your name, password and interviewer
+
 **Practice mode**
 - Describe the interview in one sentence: role, company style, round type, difficulty, number of questions and AI model
-- Answer each question by speaking or typing
+- **Tailor it to you:** upload your resume (PDF or text) and paste the job description; questions then come from your own projects and the job's requirements
+- Answer each question by speaking or typing, with live progress while your answer is transcribed and reviewed
 - Your answer comes back marked up: strong lines underlined, filler words crossed out, vague claims highlighted, with notes in the margin
 - Scores from 0 to 10 on relevance, correctness, structure, depth and clarity, plus a stronger version of your own answer
+- **Ask me a follow-up:** a new question that digs into what you just said
+- **Try again:** answer again and see the change against your last try, skill by skill
 
 **Voice analysis** (spoken answers)
 - Transcribed on your own computer with Whisper, free and private
 - Speaking pace, filler words, long pauses, pitch variation and an overall delivery score
+- Catches hesitation sounds ("um", "uh") even when speech-to-text leaves them out, by listening for steady voiced sounds between and inside words
 - A timeline of the answer showing where the pauses and filler words happened
 
 **Mock interview mode**
-- Feels like a video call: choose Asha or Arjun as your interviewer, with their camera on (an illustrated, lip-synced portrait) or voice only
+- Feels like a video call: choose Asha or Arjun, shown as a plain profile picture (default), an illustration, or an AI-generated photo you create or upload
 - The interviewer reads each question aloud in a natural voice, with captions
+- Optional follow-up questions based on your answers, like a real interviewer
 - You answer on camera; the camera checks how often you face the screen (video is never recorded or uploaded)
 - One full report at the end
 
-**Interviewer voice**
-- OpenAI's `gpt-4o-mini-tts` voice when an OpenAI key is set
-- Otherwise Kokoro, a free natural voice model that runs on your laptop
-- If neither is available, the browser's most natural voice
-
 **Reports and progress**
 - Report card by skill, a skills chart compared with your previous session, and what to practise next
-- Progress chart across sessions
+- **Save as PDF** for any report
+- Progress chart across sessions and a daily warm-up question
 - Light (Linen) and dark (Evening) themes
-- A landing page at `/` that explains the product; the app itself lives at `/app`
-
-**Planned**
-- Questions based on your uploaded resume, and follow-up questions
 
 ## Supported models
 
@@ -56,6 +58,8 @@ A model is selectable once its key is set. To add or change models, edit `backen
 - **Speech to text:** faster-whisper, running locally
 - **Text to speech:** OpenAI `gpt-4o-mini-tts`, or Kokoro running locally
 - **Face tracking:** MediaPipe Face Landmarker, running in the browser
+- **Accounts:** bcrypt password hashing and signed JWT login cookies
+- **Tests:** pytest (`cd backend`, then `.venv\Scripts\python -m pytest`)
 
 ## Running locally
 
